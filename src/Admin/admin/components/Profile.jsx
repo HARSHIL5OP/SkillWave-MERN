@@ -5,7 +5,7 @@ import { usersAPI } from "../../../api/usersAPI";
 import { uploadThumbnailToCloudinary } from "../../../Teacher/TUploads/Cloudinary";
 
 const Profile = () => {
-  const { user, updateUserState } = useAuth();
+  const { user, updateUserProfile } = useAuth();
   const [profileData, setProfileData] = useState({
     name: "",
     email: "",
@@ -63,8 +63,8 @@ const Profile = () => {
 
       if (userId) {
         await usersAPI.updateUser(userId, { profileImage: imageUrl });
-        if (updateUserState) {
-          updateUserState({ ...user, profileImage: imageUrl });
+        if (updateUserProfile) {
+          updateUserProfile({ profileImage: imageUrl });
         }
       }
 
@@ -124,8 +124,8 @@ const Profile = () => {
           address: profileData.address
         };
         await usersAPI.updateUser(userId, updatePayload);
-        if (updateUserState) {
-          updateUserState({ ...user, ...updatePayload });
+        if (updateUserProfile) {
+          updateUserProfile(updatePayload);
         }
         alert("Profile updated successfully!");
       }

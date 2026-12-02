@@ -65,7 +65,7 @@ const EventCard = ({ event, onShowMore, showMenu, onDelete }) => {
       <Card className="overflow-hidden border border-gray-100 shadow-sm hover:shadow-md transition-all duration-300 h-full flex flex-col">
         <div className="relative overflow-hidden">
           <img
-            src={event.thumbnailURL || "/default-event.jpg"}
+            src={event.thumbnailURL || "https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?w=800"}
             alt={event.title}
             className="w-full h-48 object-cover transform transition-transform duration-500 group-hover:scale-105"
           />
@@ -254,8 +254,8 @@ export default function EventsPage() {
           title: item.title || item.event_title || "Untitled Event",
           description: item.description || item.event_description || "",
           thumbnailURL: item.thumbnailUrl || item.thumbnailURL || "https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?w=800",
-          eventDate: item.eventDate ? new Date(item.eventDate) : new Date(),
-          registrationClosingDate: item.registrationClosingDate ? new Date(item.registrationClosingDate) : new Date(),
+          eventDate: item.eventDate ? new Date(item.eventDate) : null,
+          registrationClosingDate: item.registrationClosingDate ? new Date(item.registrationClosingDate) : null,
           organizedBy: item.organizedBy || "SkillWave",
           mode: item.mode || "Online",
           location: item.location || "Online",
@@ -476,7 +476,7 @@ export default function EventsPage() {
 
                 <div className="relative h-64 w-full overflow-hidden">
                   <img
-                    src={selectedEvent.thumbnailURL || "/default-event.jpg"}
+                    src={selectedEvent.thumbnailURL || "https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?w=800"}
                     alt={selectedEvent.title}
                     className="w-full h-full object-cover"
                   />
@@ -528,10 +528,9 @@ export default function EventsPage() {
                             Event Date
                           </h4>
                           <p className="text-gray-900">
-                            {format(
-                              new Date(selectedEvent.eventDate),
-                              "MMMM d, yyyy"
-                            )}
+                            {selectedEvent.eventDate && !isNaN(new Date(selectedEvent.eventDate).getTime())
+                              ? format(new Date(selectedEvent.eventDate), "MMMM d, yyyy")
+                              : "TBD"}
                           </p>
                         </div>
                       </div>
@@ -545,10 +544,9 @@ export default function EventsPage() {
                             Registration Deadline
                           </h4>
                           <p className="text-gray-900">
-                            {format(
-                              new Date(selectedEvent.registrationClosingDate),
-                              "MMMM d, yyyy"
-                            )}
+                            {selectedEvent.registrationClosingDate && !isNaN(new Date(selectedEvent.registrationClosingDate).getTime())
+                              ? format(new Date(selectedEvent.registrationClosingDate), "MMMM d, yyyy")
+                              : "TBD"}
                           </p>
                         </div>
                       </div>
@@ -604,16 +602,24 @@ export default function EventsPage() {
                         selectedEvent.attendees.some(
                           (a) => (a._id || a).toString() === (currentUserId || "").toString()
                         );
+                      const isClosed =
+                        selectedEvent.registrationClosingDate &&
+                        new Date(selectedEvent.registrationClosingDate) < new Date();
                       return (
                         <Button
                           onClick={() => handleRegisterEvent(selectedEvent)}
+                          disabled={!isRegistered && isClosed}
                           className={
                             isRegistered
                               ? "bg-green-600 hover:bg-green-700 text-white font-medium shadow-md"
-                              : "bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-medium shadow-md"
+                              : "bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-medium shadow-md disabled:opacity-50"
                           }
                         >
-                          {isRegistered ? "✓ Registered (Click to Cancel RSVP)" : "Register / RSVP for Event"}
+                          {isRegistered
+                            ? "✓ Registered (Click to Cancel RSVP)"
+                            : isClosed
+                            ? "Registration Closed"
+                            : "Register / RSVP for Event"}
                         </Button>
                       );
                     })()}

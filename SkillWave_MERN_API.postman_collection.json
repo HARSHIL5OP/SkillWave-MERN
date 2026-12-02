@@ -326,7 +326,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"selectedCategories\": [\"Web Development\", \"Artificial Intelligence\"]\n}"
+              "raw": "{\n  \"category\": \"Web Development\",\n  \"subcategory\": \"Full-Stack\",\n  \"wantToLearn\": [\"React\", \"Node.js\"]\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/users/me/preferences",
@@ -1076,7 +1076,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"title\": \"Full-Stack MERN Masterclass\",\n  \"description\": \"Hands-on workshop covering backend API development and React 19 frontend\",\n  \"type\": \"Workshop\",\n  \"date\": \"2026-12-15T18:00:00.000Z\",\n  \"duration\": \"2.5 hours\",\n  \"location\": \"Virtual (Zoom)\",\n  \"speaker\": \"Dr. Alan Turing\"\n}"
+              "raw": "{\n  \"title\": \"Full-Stack MERN Masterclass\",\n  \"description\": \"Hands-on workshop covering backend API development and React 19 frontend\",\n  \"eventType\": \"Workshop\",\n  \"eventDate\": \"2026-12-15T18:00:00.000Z\",\n  \"mode\": \"Online\",\n  \"location\": \"Virtual (Zoom)\",\n  \"organizedBy\": \"Dr. Alan Turing\"\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/events",
@@ -1313,7 +1313,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"topic\": \"Full-Stack React & Node.js Developer\",\n  \"proficiency\": \"Beginner\",\n  \"targetTimeline\": \"3 Months\"\n}"
+              "raw": "{\n  \"topic\": \"Full-Stack React & Node.js Developer\",\n  \"duration\": \"3 months\"\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/ai/roadmap",
@@ -1399,7 +1399,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"title\": \"Full-Stack Roadmap\",\n  \"topic\": \"React & Node.js\",\n  \"modules\": [\n    {\n      \"title\": \"Module 1: HTML, CSS & Modern JavaScript\",\n      \"completed\": false\n    },\n    {\n      \"title\": \"Module 2: React 19 Components & Hooks\",\n      \"completed\": false\n    }\n  ]\n}"
+              "raw": "{\n  \"title\": \"Full-Stack Roadmap\",\n  \"topic\": \"React & Node.js\",\n  \"duration\": \"4 weeks\",\n  \"roadmap\": {\n    \"phases\": [\n      {\n        \"phase\": \"Phase 1: Foundations\",\n        \"topics\": [\"HTML, CSS & Modern JavaScript\", \"React 19 Components & Hooks\"]\n      }\n    ]\n  }\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/roadmaps",

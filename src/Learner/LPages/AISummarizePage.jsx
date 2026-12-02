@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Card } from '../LComponents/UI/card';
 import { Button } from '../LComponents/UI/Button';
 import { Switch } from '../LComponents/UI/switch';
@@ -33,15 +33,24 @@ export default function AISummarizePage() {
   });
   const [language, setLanguage] = useState('english');
   const [streamedText, setStreamedText] = useState('');
-  const [streamComplete, setStreamComplete] = useState(false);
   const [responseType, setResponseType] = useState('');
+  const typingIntervalRef = useRef(null);
+  const progressIntervalRef = useRef(null);
+  const copiedTimeoutRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      if (typingIntervalRef.current) clearInterval(typingIntervalRef.current);
+      if (progressIntervalRef.current) clearInterval(progressIntervalRef.current);
+      if (copiedTimeoutRef.current) clearTimeout(copiedTimeoutRef.current);
+    };
+  }, []);
 
   const handleClear = () => {
     setTopic('');
     setSummary(null);
     setError(null);
     setStreamedText('');
-    setStreamComplete(false);
   };
 
   const handleCopy = () => {
@@ -54,24 +63,22 @@ export default function AISummarizePage() {
 
     navigator.clipboard.writeText(content);
     setShowCopied(true);
-    setTimeout(() => setShowCopied(false), 2000);
+    if (copiedTimeoutRef.current) clearTimeout(copiedTimeoutRef.current);
+    copiedTimeoutRef.current = setTimeout(() => setShowCopied(false), 2000);
   };
 
   const simulateTypingEffect = (text) => {
+    if (typingIntervalRef.current) clearInterval(typingIntervalRef.current);
     setStreamedText('');
     let i = 0;
-    const typingInterval = setInterval(() => {
+    typingIntervalRef.current = setInterval(() => {
       if (i < text.length) {
-        setStreamedText(prev => {
-          // Preserve newlines by adding them immediately
-          if (text.charAt(i) === '\n') {
-            return prev + '\n';
-          }
-          return prev + text.charAt(i);
-        });
+        const nextChar = text.charAt(i);
+        setStreamedText(prev => prev + nextChar);
         i++;
       } else {
-        clearInterval(typingInterval);
+        clearInterval(typingIntervalRef.current);
+        typingIntervalRef.current = null;
       }
     }, 10);
   };
@@ -83,23 +90,14 @@ export default function AISummarizePage() {
     setProgress(0);
     setError(null);
     setStreamedText('');
-    setStreamComplete(false);
     setResponseType(type);
 
-    // Build the prompt based on selected options
-    let additionalPrompt = '';
-    if (filters.onlyCodes && filters.onlyTheory) {
-      additionalPrompt = 'Include both code examples and conceptual theory';
-    } else if (filters.onlyCodes) {
-      additionalPrompt = 'Focus only on code examples';
-    } else if (filters.onlyTheory) {
-      additionalPrompt = 'Focus only on conceptual theory';
-    }
-
-    const interval = setInterval(() => {
+    if (progressIntervalRef.current) clearInterval(progressIntervalRef.current);
+    progressIntervalRef.current = setInterval(() => {
       setProgress(prev => {
         if (prev >= 100) {
-          clearInterval(interval);
+          clearInterval(progressIntervalRef.current);
+          progressIntervalRef.current = null;
           return 100;
         }
         return prev + 10;
@@ -107,22 +105,14 @@ export default function AISummarizePage() {
     }, 300);
 
     try {
-      let prompt = '';
-      switch (type) {
-        case 'detailed':
-          prompt = `Provide a comprehensive explanation about ${topic} in ${language}. ${additionalPrompt}. Include examples, analogies, and practical applications.`;
-          break;
-        case 'summary':
-          prompt = `Give a concise summary about ${topic} in ${language}. ${additionalPrompt}. Focus on key concepts and main points.`;
-          break;
-        case 'keyPoints':
-          prompt = `List the key points about ${topic} in ${language}. ${additionalPrompt}. Use bullet points format.`;
-          break;
-        default:
-          prompt = topic;
-      }
-
-      const focusMode = filters.codeOnly ? 'code' : filters.theoryOnly ? 'theory' : 'both';
+      const focusMode =
+        filters.onlyCodes && filters.onlyTheory
+          ? 'both'
+          : filters.onlyCodes
+          ? 'code'
+          : filters.onlyTheory
+          ? 'theory'
+          : 'both';
       const result = await aiAPI.summarize({
         topic,
         mode: type,
@@ -159,7 +149,10 @@ export default function AISummarizePage() {
           "Please check your input and try again. If the problem persists, the API may be temporarily unavailable."
       });
     } finally {
-      clearInterval(interval);
+      if (progressIntervalRef.current) {
+        clearInterval(progressIntervalRef.current);
+        progressIntervalRef.current = null;
+      }
       setIsProcessing(false);
     }
   };

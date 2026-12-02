@@ -1,7 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Search, Play, ThumbsUp, Eye, Filter } from "lucide-react";
-import { formatDistanceToNow } from "date-fns";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAuth } from "../../context/AuthContext";
 import { videosAPI } from "../../api/videosAPI";
@@ -108,7 +107,7 @@ export default function VideosPage() {
   const [preferredSubcategories, setPreferredSubcategories] = useState([]);
   const { userId } = useAuth();
 
-  const getUserName = (teacherId) => {
+  const getUserName = () => {
     return "SkillWave Instructor";
   };
 

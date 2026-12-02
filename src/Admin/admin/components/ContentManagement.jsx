@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { Eye, Pencil, Trash2, ChevronDown, ChevronUp, Search } from "lucide-react";
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from "framer-motion";
@@ -15,8 +15,6 @@ const ContentManagement = () => {
   const [searchTerm, setSearchTerm] = useState("");
   const [sortConfig, setSortConfig] = useState({ key: null, direction: 'asc' });
   const [mobileView, setMobileView] = useState(false);
-  const [editMode, setEditMode] = useState(false);
-  const [videoToEdit, setVideoToEdit] = useState(null);
   const navigate = useNavigate();
   // Check screen size on mount and resize
   useEffect(() => {
@@ -28,7 +26,7 @@ const ContentManagement = () => {
     return () => window.removeEventListener('resize', checkScreenSize);
   }, []);
 
-  const fetchContent = async () => {
+  const fetchContent = useCallback(async () => {
     try {
       setLoading(true);
       let fetchedData = [];
@@ -91,11 +89,11 @@ const ContentManagement = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [activeTab]);
 
   useEffect(() => {
     fetchContent();
-  }, [activeTab]);
+  }, [fetchContent]);
 
   // Handle sorting
   const requestSort = (key) => {

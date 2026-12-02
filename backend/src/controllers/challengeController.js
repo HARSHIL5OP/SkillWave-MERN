@@ -1,6 +1,7 @@
 import Challenge from '../models/Challenge.js';
 import { validateChallengeInput } from '../validators/challengeValidator.js';
 import { sendSuccess, sendError } from '../utils/apiResponse.js';
+import { escapeRegex } from '../utils/escapeRegex.js';
 
 // @desc    Get all challenges
 // @route   GET /api/challenges
@@ -24,9 +25,10 @@ export const getChallenges = async (req, res, next) => {
     }
 
     if (search) {
+      const safeSearch = escapeRegex(search);
       query.$or = [
-        { title: { $regex: search, $options: 'i' } },
-        { description: { $regex: search, $options: 'i' } },
+        { title: { $regex: safeSearch, $options: 'i' } },
+        { description: { $regex: safeSearch, $options: 'i' } },
       ];
     }
 

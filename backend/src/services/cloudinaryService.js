@@ -1,6 +1,11 @@
 import cloudinary from '../config/cloudinary.js';
 
-export const uploadBufferToCloudinary = (fileBuffer, resourceType = 'auto', folder = 'skillwave') => {
+export const uploadBufferToCloudinary = (
+  fileBuffer,
+  resourceType = 'auto',
+  folder = 'skillwave',
+  filename = 'upload'
+) => {
   return new Promise((resolve, reject) => {
     // If Cloudinary API credentials exist, use the official SDK upload_stream
     if (process.env.CLOUDINARY_API_KEY && process.env.CLOUDINARY_API_SECRET) {
@@ -27,7 +32,7 @@ export const uploadBufferToCloudinary = (fileBuffer, resourceType = 'auto', fold
       const preset = process.env.CLOUDINARY_UPLOAD_PRESET || 'demo-upload';
       const blob = new Blob([fileBuffer]);
       const formData = new FormData();
-      formData.append('file', blob);
+      formData.append('file', blob, filename);
       formData.append('upload_preset', preset);
       if (resourceType === 'raw') {
         formData.append('resource_type', 'raw');

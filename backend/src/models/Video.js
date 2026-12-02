@@ -31,10 +31,12 @@ const videoSchema = new mongoose.Schema(
       type: String,
       required: [true, 'Video title is required'],
       trim: true,
+      maxlength: [200, 'Title cannot exceed 200 characters'],
     },
     description: {
       type: String,
       default: '',
+      maxlength: [5000, 'Description cannot exceed 5000 characters'],
     },
     videoUrl: {
       type: String,
@@ -52,26 +54,32 @@ const videoSchema = new mongoose.Schema(
     teacherName: {
       type: String,
       default: '',
+      maxlength: 120,
     },
     teacherEmail: {
       type: String,
       default: '',
+      maxlength: 254,
     },
     category: {
       type: String,
       required: [true, 'Category is required'],
+      maxlength: 100,
     },
     subcategory: {
       type: String,
       default: '',
+      maxlength: 100,
     },
     topic: {
       type: String,
       default: '',
+      maxlength: 120,
     },
     duration: {
       type: String,
       default: '0:00',
+      maxlength: 30,
     },
     status: {
       type: String,

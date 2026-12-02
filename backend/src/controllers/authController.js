@@ -3,6 +3,21 @@ import { generateToken } from '../utils/jwt.js';
 import { validateLoginInput, validateRegisterInput } from '../validators/authValidator.js';
 import { sendSuccess, sendError } from '../utils/apiResponse.js';
 
+const formatUserPayload = (user) => ({
+  _id: user._id,
+  user_id: user._id,
+  name: user.name,
+  email: user.email,
+  role: user.role,
+  profileImage: user.profileImage,
+  phone: user.phone,
+  address: user.address || '',
+  dateOfBirth: user.dateOfBirth || '',
+  dateOfJoining: user.dateOfJoining || '',
+  designation: user.designation || '',
+  preferences: user.preferences,
+});
+
 // @desc    Auth user & get token
 // @route   POST /api/auth/login
 // @access  Public
@@ -32,16 +47,7 @@ export const login = async (req, res, next) => {
     const token = generateToken(user._id, user.role);
 
     return sendSuccess(res, 200, 'Login successful', {
-      user: {
-        _id: user._id,
-        user_id: user._id,
-        name: user.name,
-        email: user.email,
-        role: user.role,
-        profileImage: user.profileImage,
-        phone: user.phone,
-        preferences: user.preferences,
-      },
+      user: formatUserPayload(user),
       token,
     });
   } catch (error) {
@@ -59,7 +65,19 @@ export const register = async (req, res, next) => {
       return sendError(res, 400, errors.join(', '));
     }
 
-    const { name, email, password, role = 'learner', phone, profileImage, preferences } = req.body;
+    const {
+      name,
+      email,
+      password,
+      role = 'learner',
+      phone,
+      address,
+      dateOfBirth,
+      dateOfJoining,
+      designation,
+      profileImage,
+      preferences,
+    } = req.body;
 
     // Check if user already exists
     const userExists = await User.findOne({ email: email.toLowerCase().trim() });
@@ -81,6 +99,10 @@ export const register = async (req, res, next) => {
       password,
       role: assignedRole,
       phone: phone || '',
+      address: address || '',
+      dateOfBirth: dateOfBirth || '',
+      dateOfJoining: dateOfJoining || '',
+      designation: designation || '',
       profileImage: profileImage || '',
       preferences: preferences || {},
     });
@@ -88,16 +110,7 @@ export const register = async (req, res, next) => {
     const token = generateToken(user._id, user.role);
 
     return sendSuccess(res, 201, 'User registered successfully', {
-      user: {
-        _id: user._id,
-        user_id: user._id,
-        name: user.name,
-        email: user.email,
-        role: user.role,
-        profileImage: user.profileImage,
-        phone: user.phone,
-        preferences: user.preferences,
-      },
+      user: formatUserPayload(user),
       token,
     });
   } catch (error) {
@@ -116,16 +129,7 @@ export const getMe = async (req, res, next) => {
     }
 
     return sendSuccess(res, 200, 'Current user profile', {
-      user: {
-        _id: user._id,
-        user_id: user._id,
-        name: user.name,
-        email: user.email,
-        role: user.role,
-        profileImage: user.profileImage,
-        phone: user.phone,
-        preferences: user.preferences,
-      },
+      user: formatUserPayload(user),
     });
   } catch (error) {
     next(error);

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { MessageCircle, Trash2, ExternalLink, AlertTriangle } from "lucide-react";
+import { MessageCircle, Trash2, ExternalLink, AlertTriangle, CheckCircle } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { videosAPI } from "../../../api/videosAPI";
 
@@ -16,9 +16,9 @@ const Support = () => {
       setLoading(true);
       const res = await videosAPI.getVideos();
       const allVideos = res.data || res || [];
-      // Filter videos that have reports or show flagged videos
-      const flagged = allVideos.filter(v => (v.reports_count || v.reports?.length || 0) > 0);
-      setReportedVideos(flagged.length > 0 ? flagged : allVideos.slice(0, 5)); // show recent if none reported
+      // Filter videos that have reports
+      const flagged = allVideos.filter((v) => (v.reportCount ?? v.reports_count ?? 0) > 0);
+      setReportedVideos(flagged);
     } catch (error) {
       console.error("Error fetching reported videos:", error);
     } finally {
@@ -31,7 +31,7 @@ const Support = () => {
   }, []);
 
   const handleVideoReports = (videoId) => {
-    navigate(`/learner/video/${videoId}`);
+    navigate(`/admin/videos/${videoId}`);
   };
 
   const handleDeleteVideo = async () => {
@@ -97,10 +97,10 @@ const Support = () => {
               <tbody className="bg-white divide-y divide-gray-200">
                 {reportedVideos.map((video) => {
                   const vId = video._id || video.id;
-                  const uploader = typeof video.user_id === "object" ? video.user_id?.name : (video.userName || "Instructor");
+                  const uploader = video.teacherName || (typeof video.teacher === "object" ? video.teacher?.name : null) || "Instructor";
                   const dateStr = video.createdAt || video.upload_date;
                   const formattedDate = dateStr ? new Date(dateStr).toLocaleDateString() : "N/A";
-                  const reportCount = video.reports_count || video.reports?.length || 0;
+                  const reportCount = video.reportCount ?? video.reports_count ?? 0;
 
                   return (
                     <tr key={vId} className="hover:bg-gray-50">

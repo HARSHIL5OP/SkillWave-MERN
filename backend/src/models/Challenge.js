@@ -6,10 +6,12 @@ const challengeSchema = new mongoose.Schema(
       type: String,
       required: [true, 'Challenge title is required'],
       trim: true,
+      maxlength: [200, 'Title cannot exceed 200 characters'],
     },
     description: {
       type: String,
       default: '',
+      maxlength: [5000, 'Description cannot exceed 5000 characters'],
     },
     problemStatementUrl: {
       type: String,

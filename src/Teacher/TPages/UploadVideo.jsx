@@ -12,7 +12,6 @@ import {
 } from "lucide-react";
 import { useDropzone } from "react-dropzone";
 import { useLocation, useNavigate } from "react-router-dom";
-import { useAuth } from "../../context/AuthContext";
 import { categoriesAPI } from "../../api/categoriesAPI";
 import { videosAPI } from "../../api/videosAPI";
 import {
@@ -48,7 +47,6 @@ export default function UploadVideo({ onUpdateComplete, isAdminEdit }) {
   const [newTopic, setNewTopic] = useState("");
   const [errorMsg, setErrorMsg] = useState("");
 
-  const { userId } = useAuth();
   const isEditMode = !!propEditData;
 
   // Fetch categories from backend
@@ -97,8 +95,12 @@ export default function UploadVideo({ onUpdateComplete, isAdminEdit }) {
       accept: { "video/*": [".mp4", ".webm", ".ogg"] },
       maxFiles: 1,
       onDrop: (acceptedFiles) => {
+        if (!acceptedFiles[0]) return;
         setVideoFile(acceptedFiles[0]);
-        setPreviewUrl(URL.createObjectURL(acceptedFiles[0]));
+        setPreviewUrl((prev) => {
+          if (prev && prev.startsWith("blob:")) URL.revokeObjectURL(prev);
+          return URL.createObjectURL(acceptedFiles[0]);
+        });
       },
     });
 
@@ -110,10 +112,30 @@ export default function UploadVideo({ onUpdateComplete, isAdminEdit }) {
     accept: { "image/*": [".jpeg", ".jpg", ".png", ".gif", ".webp"] },
     maxFiles: 1,
     onDrop: (acceptedFiles) => {
+      if (!acceptedFiles[0]) return;
       setThumbnailFile(acceptedFiles[0]);
-      setThumbnailPreview(URL.createObjectURL(acceptedFiles[0]));
+      setThumbnailPreview((prev) => {
+        if (prev && prev.startsWith("blob:")) URL.revokeObjectURL(prev);
+        return URL.createObjectURL(acceptedFiles[0]);
+      });
     },
   });
+
+  useEffect(() => {
+    return () => {
+      if (previewUrl && previewUrl.startsWith("blob:")) {
+        URL.revokeObjectURL(previewUrl);
+      }
+    };
+  }, [previewUrl]);
+
+  useEffect(() => {
+    return () => {
+      if (thumbnailPreview && thumbnailPreview.startsWith("blob:")) {
+        URL.revokeObjectURL(thumbnailPreview);
+      }
+    };
+  }, [thumbnailPreview]);
 
   useEffect(() => {
     if (propEditData) {

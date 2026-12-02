@@ -28,7 +28,6 @@ import {
 import { motion, AnimatePresence } from "framer-motion";
 import { formatDistanceToNow, format } from "date-fns";
 import { videosAPI } from "../../api/videosAPI";
-import { useAuth } from "../../context/AuthContext";
 
 export default function VideoPlayer() {
   const { id } = useParams();
@@ -53,12 +52,11 @@ export default function VideoPlayer() {
   const [duration, setDuration] = useState(0);
   const [showDescription, setShowDescription] = useState(false);
   const [showControls, setShowControls] = useState(true);
-  const [isMobile, setIsMobile] = useState(false);
+  const [, setIsMobile] = useState(false);
   const [showMoreOptions, setShowMoreOptions] = useState(false);
   const [isSeeking, setIsSeeking] = useState(false);
   const [replyingTo, setReplyingTo] = useState(null);
   const [replyContent, setReplyContent] = useState("");
-  const [activeCommentLikes, setActiveCommentLikes] = useState({});
 
   // Check mobile viewport
   useEffect(() => {
@@ -202,21 +200,22 @@ export default function VideoPlayer() {
   };
 
   const fetchReports = async () => {
-    if (videoData?.reports_count === 0) {
+    if (!id || videoData?.reports_count === 0) {
+      setReportsData([]);
+      setShowReports(true);
       return;
     }
 
     setLoadingReports(true);
     try {
-      // In MongoDB, report count is directly on videoData
-      setReportsData([
-        { id: 'rep-1', email: 'user@skillwave.edu', reason: 'Content inquiry', timestamp: new Date() }
-      ]);
+      const data = await videosAPI.getReports(id);
+      setReportsData(data || []);
       setShowReports(true);
     } catch (error) {
       console.error("Error fetching reports:", error);
+    } finally {
+      setLoadingReports(false);
     }
-    setLoadingReports(false);
   };
 
   const togglePlayPause = () => {
@@ -989,7 +988,7 @@ export default function VideoPlayer() {
                             </div>
                           </div>
                           <div className="px-3 py-1 bg-red-100 text-red-800 rounded-full text-xs font-medium">
-                            {report.report_type.join(', ')}
+                            {report.status || 'Pending'}
                           </div>
                         </div>
                         <div className="mt-3">
@@ -997,7 +996,7 @@ export default function VideoPlayer() {
                             Reason:
                           </p>
                           <p className="text-gray-600">
-                            {report.report_reason || 'No reason provided'}
+                            {report.reason || report.report_reason || 'No reason provided'}
                           </p>
                         </div>
                       </div>

@@ -1,6 +1,7 @@
 import Event from '../models/Event.js';
 import { validateEventInput } from '../validators/eventValidator.js';
 import { sendSuccess, sendError } from '../utils/apiResponse.js';
+import { escapeRegex } from '../utils/escapeRegex.js';
 
 // @desc    Get all events
 // @route   GET /api/events
@@ -23,10 +24,11 @@ export const getEvents = async (req, res, next) => {
     }
 
     if (search) {
+      const safeSearch = escapeRegex(search);
       query.$or = [
-        { title: { $regex: search, $options: 'i' } },
-        { description: { $regex: search, $options: 'i' } },
-        { location: { $regex: search, $options: 'i' } },
+        { title: { $regex: safeSearch, $options: 'i' } },
+        { description: { $regex: safeSearch, $options: 'i' } },
+        { location: { $regex: safeSearch, $options: 'i' } },
       ];
     }
 
@@ -207,6 +209,14 @@ export const registerEvent = async (req, res, next) => {
     const event = await Event.findById(req.params.id);
     if (!event) {
       return sendError(res, 404, 'Event not found');
+    }
+
+    if (event.status !== 'Active') {
+      return sendError(res, 400, `Cannot register: event is ${event.status}`);
+    }
+
+    if (event.registrationClosingDate && new Date(event.registrationClosingDate) < new Date()) {
+      return sendError(res, 400, 'Registration deadline for this event has passed');
     }
 
     if (!Array.isArray(event.attendees)) {

@@ -1,4 +1,4 @@
-import React from "react";
+import React, { Suspense, lazy } from "react";
 import {
   BrowserRouter as Router,
   Routes,
@@ -9,40 +9,54 @@ import {
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import ProtectedRoute from "./components/ProtectedRoute";
 
-import DashboardLayout from "./Teacher/TComponents/Layouts/Dashboard-Layout";
-import LoginPage from "./Teacher/TPages/Login";
-import Dashboard from "./Teacher/TPages/Dashboard";
-import Videos from "./Teacher/TPages/Videos";
-import HostEvent from "./Teacher/TPages/HostEvent";
-import VideoPlayer from "./Teacher/TPages/VideoPlayer";
-import Challenges from "./Teacher/TPages/Challenges";
-import UploadChallenge from "./Teacher/TPages/UploadChallenge";
-import UploadVideo from "./Teacher/TPages/UploadVideo";
-
 import LHome from "./Landing/LHome";
-import LAbout from "./Landing/LAbout";
-import LContact from "./Landing/LContact";
-
-import VideosPage from "./Learner/LPages/VideosPage";
+import DashboardLayout from "./Teacher/TComponents/Layouts/Dashboard-Layout";
 import DashboardLayout1 from "./Learner/LComponents/Layouts/DashboardLayout";
-import VideoPlayerPage from "./Learner/LPages/VideoPlayerPage";
-import ChallengesPage from "./Learner/LPages/ChallengesPage";
-import PreferencesPage from "./Learner/LPages/PreferencesPage";
-import AISummarizePage from "./Learner/LPages/AISummarizePage";
-import RoadmapPage from "./Learner/LPages/RoadmapPage";
-import EventsPage from "./Learner/LPages/EventsPage";
-import MainCodeEditor from "./CodeEditor/MainCodeEditor";
-import ChatBot from "./chatbot/ChatBot";
-
 import Admin from "./Admin/admin/Admin";
-import AdminDashboard from "./Admin/admin/components/Dashboard";
-import ContentManagement from "./Admin/admin/components/ContentManagement";
-import Settings from "./Admin/admin/components/Settings";
-import Analytics from "./Admin/admin/components/Analytics";
-import Support from "./Admin/admin/components/Support";
-import Profile from "./Admin/admin/components/Profile";
-import UserManagement from "./Admin/admin/components/UserManagement";
-import { AddUserForm } from "./Admin/components/users/AddUserForm";
+
+const LAbout = lazy(() => import("./Landing/LAbout"));
+const LContact = lazy(() => import("./Landing/LContact"));
+const LoginPage = lazy(() => import("./Teacher/TPages/Login"));
+
+const Dashboard = lazy(() => import("./Teacher/TPages/Dashboard"));
+const Videos = lazy(() => import("./Teacher/TPages/Videos"));
+const HostEvent = lazy(() => import("./Teacher/TPages/HostEvent"));
+const VideoPlayer = lazy(() => import("./Teacher/TPages/VideoPlayer"));
+const Challenges = lazy(() => import("./Teacher/TPages/Challenges"));
+const UploadChallenge = lazy(() => import("./Teacher/TPages/UploadChallenge"));
+const UploadVideo = lazy(() => import("./Teacher/TPages/UploadVideo"));
+
+const VideosPage = lazy(() => import("./Learner/LPages/VideosPage"));
+const VideoPlayerPage = lazy(() => import("./Learner/LPages/VideoPlayerPage"));
+const ChallengesPage = lazy(() => import("./Learner/LPages/ChallengesPage"));
+const PreferencesPage = lazy(() => import("./Learner/LPages/PreferencesPage"));
+const AISummarizePage = lazy(() => import("./Learner/LPages/AISummarizePage"));
+const RoadmapPage = lazy(() => import("./Learner/LPages/RoadmapPage"));
+const EventsPage = lazy(() => import("./Learner/LPages/EventsPage"));
+const MainCodeEditor = lazy(() => import("./CodeEditor/MainCodeEditor"));
+const ChatBot = lazy(() => import("./chatbot/ChatBot"));
+
+const AdminDashboard = lazy(() => import("./Admin/admin/components/Dashboard"));
+const ContentManagement = lazy(() => import("./Admin/admin/components/ContentManagement"));
+const Settings = lazy(() => import("./Admin/admin/components/Settings"));
+const Analytics = lazy(() => import("./Admin/admin/components/Analytics"));
+const Support = lazy(() => import("./Admin/admin/components/Support"));
+const Profile = lazy(() => import("./Admin/admin/components/Profile"));
+const UserManagement = lazy(() => import("./Admin/admin/components/UserManagement"));
+const AddUserForm = lazy(() =>
+  import("./Admin/components/users/AddUserForm").then((m) => ({
+    default: m.AddUserForm,
+  }))
+);
+
+const PageLoader = () => (
+  <div className="min-h-screen flex items-center justify-center bg-gray-50 text-gray-700">
+    <div className="flex flex-col items-center gap-3">
+      <div className="w-9 h-9 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin"></div>
+      <p className="text-sm text-gray-500">Loading page...</p>
+    </div>
+  </div>
+);
 
 const AppRoutes = () => {
   const { user, isAuthenticated, loading } = useAuth();
@@ -66,7 +80,8 @@ const AppRoutes = () => {
   }
 
   return (
-    <Routes>
+    <Suspense fallback={<PageLoader />}>
+      <Routes>
       {/* Public Routes */}
       <Route
         path="/home"
@@ -141,7 +156,8 @@ const AppRoutes = () => {
       {/* Default Fallbacks */}
       <Route path="/" element={<Navigate to={getRoleRedirect()} replace />} />
       <Route path="*" element={<Navigate to={getRoleRedirect()} replace />} />
-    </Routes>
+      </Routes>
+    </Suspense>
   );
 };
 

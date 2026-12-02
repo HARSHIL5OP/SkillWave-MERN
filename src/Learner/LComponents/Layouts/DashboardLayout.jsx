@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../../../context/AuthContext";
 import {
@@ -241,7 +241,7 @@ export default function DashboardLayout1({ children }) {
       <div className="relative">
         <Bot size={20} />
         {/* Active indicator */}
-        {location.pathname === "/learner/ai-assistant" && (
+        {location.pathname === "/learner/chatbot" && (
           <span className="absolute -top-1 -right-1 w-3 h-3 bg-green-500 rounded-full border-2 border-white"></span>
         )}
       </div>
@@ -307,11 +307,11 @@ export default function DashboardLayout1({ children }) {
                   
                 </div>
                 
-                {user?.preferences?.topics?.length > 0 && (
+                {user?.preferences?.wantToLearn?.length > 0 && (
                   <div className="mt-6">
                     <h3 className="text-sm font-medium text-gray-500 mb-2">Learning Interests</h3>
                     <div className="flex flex-wrap gap-2 justify-center">
-                      {user.preferences.topics.map((topic) => (
+                      {user.preferences.wantToLearn.map((topic) => (
                         <span
                           key={topic}
                           className="px-3 py-1 bg-blue-50 text-blue-600 rounded-full text-xs font-medium"

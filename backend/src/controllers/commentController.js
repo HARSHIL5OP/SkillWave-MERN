@@ -108,9 +108,12 @@ export const addReply = async (req, res, next) => {
 // @access  Private (Author or Admin)
 export const deleteComment = async (req, res, next) => {
   try {
-    const comment = await Comment.findById(req.params.commentId);
+    const comment = await Comment.findOne({
+      _id: req.params.commentId,
+      videoId: req.params.id,
+    });
     if (!comment) {
-      return sendError(res, 404, 'Comment not found');
+      return sendError(res, 404, 'Comment not found for this video');
     }
 
     if (req.user.role !== 'admin' && comment.userId.toString() !== req.user._id.toString()) {
@@ -119,8 +122,9 @@ export const deleteComment = async (req, res, next) => {
 
     await Comment.findByIdAndDelete(req.params.commentId);
 
+    const remainingCount = await Comment.countDocuments({ videoId: req.params.id });
     await Video.findByIdAndUpdate(req.params.id, {
-      $inc: { commentsCount: -1 },
+      commentsCount: remainingCount,
     });
 
     return sendSuccess(res, 200, 'Comment deleted successfully');

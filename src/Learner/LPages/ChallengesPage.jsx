@@ -4,21 +4,11 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { format } from 'date-fns';
 import { FileText, Edit3, Trash2, MoreVertical, Code, Plus, Download, ChevronDown } from 'lucide-react';
 import { challengesAPI } from '../../api/challengesAPI';
+import { resolveBackendAssetUrl } from '../../api/axiosInstance';
 
-const ChallengeCard = ({ challenge, onDelete }) => {
+const ChallengeCard = ({ challenge }) => {
   const navigate = useNavigate();
-  const [showMenu, setShowMenu] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
-
-  const handleDelete = async () => {
-    try {
-      await challengesAPI.deleteChallenge(challenge.id || challenge._id);
-      onDelete(challenge.id || challenge._id);
-    } catch (error) {
-      console.error("Error deleting challenge:", error);
-    }
-    setShowMenu(false);
-  };
 
   const handleSolveClick = (pdfURL) => {
       navigate('/learner/code-editor', { state: { pdfURL } });
@@ -26,7 +16,6 @@ const ChallengeCard = ({ challenge, onDelete }) => {
 
   const [isExpanded, setIsExpanded] = useState(false);
 const toggleReadMore = () => setIsExpanded(!isExpanded);
-const shouldShowReadMore = challenge.description.length > 200; // adjust threshold
 
   return (
     <motion.div
@@ -101,7 +90,7 @@ const shouldShowReadMore = challenge.description.length > 200; // adjust thresho
                 alert("Problem Statement PDF is not available.");
                 return;
               }
-              window.open(challenge.problemStatementUrl, '_blank');
+              window.open(resolveBackendAssetUrl(challenge.problemStatementUrl), '_blank', 'noopener,noreferrer');
             }}
             className="w-1/2 flex items-center justify-center gap-2 px-4 py-3 bg-white border border-gray-200 text-gray-700 rounded-lg hover:bg-gray-50 hover:border-gray-300 transition-colors"
           >
@@ -116,7 +105,7 @@ const shouldShowReadMore = challenge.description.length > 200; // adjust thresho
                 alert("Solution PDF is not available.");
                 return;
               }
-              window.open(challenge.solutionUrl, '_blank');
+              window.open(resolveBackendAssetUrl(challenge.solutionUrl), '_blank', 'noopener,noreferrer');
             }}
             className="w-1/2 flex items-center justify-center gap-2 px-4 py-3 bg-white border border-gray-200 text-gray-700 rounded-lg hover:bg-gray-50 hover:border-gray-300 transition-colors"
           >
@@ -144,8 +133,7 @@ const shouldShowReadMore = challenge.description.length > 200; // adjust thresho
 export default function ChallengesPage() {
   const [challenges, setChallenges] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [filter, setFilter] = useState('all');
-  const navigate = useNavigate();
+  const [filter] = useState('all');
 
   useEffect(() => {
     const fetchChallenges = async () => {
@@ -248,18 +236,11 @@ export default function ChallengesPage() {
                   <div className="mx-auto max-w-md">
                     <Code className="h-12 w-12 text-gray-400 mx-auto mb-4" />
                     <h3 className="text-lg font-medium text-gray-900 mb-2">No challenges found</h3>
-                    <p className="text-gray-500 mb-6">
+                    <p className="text-gray-500">
                       {filter === 'all'
-                        ? "You haven't created any challenges yet."
+                        ? "No coding challenges are available right now."
                         : `No challenges found in the ${filter} category.`}
                     </p>
-                    <button
-                      onClick={() => navigate('/upload-challenge')}
-                      className="inline-flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-blue-600 to-blue-500 text-white rounded-xl hover:shadow-lg transition-all hover:from-blue-700 hover:to-blue-600"
-                    >
-                      <Plus className="h-5 w-5" />
-                      <span className="font-medium">Upload Your First Challenge</span>
-                    </button>
                   </div>
                 </motion.div>
               )}

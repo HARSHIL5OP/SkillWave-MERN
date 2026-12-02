@@ -4,9 +4,18 @@ export const notFound = (req, res, next) => {
   next(error);
 };
 
-export const errorHandler = (err, req, res, next) => {
+export const errorHandler = (err, req, res, _next) => {
   let statusCode = res.statusCode === 200 ? 500 : res.statusCode;
   let message = err.message || 'Internal Server Error';
+
+  // Express malformed JSON body error
+  if (
+    err.type === 'entity.parse.failed' ||
+    (err instanceof SyntaxError && err.status === 400 && 'body' in err)
+  ) {
+    statusCode = 400;
+    message = 'Invalid JSON payload';
+  }
 
   // Mongoose bad ObjectId / CastError
   if (err.name === 'CastError' && err.kind === 'ObjectId') {

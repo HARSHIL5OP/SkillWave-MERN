@@ -31,3 +31,6 @@ backend/.env
 *.njsproj
 *.sln
 *.sw?
+
+# Private local development history, reports and audit artifacts
+/local-dev-reports/

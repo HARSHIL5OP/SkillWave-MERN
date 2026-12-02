@@ -236,7 +236,7 @@ export default function LoginPage() {
       </div>
 
       {/* Add these animations to your global CSS */}
-      <style jsx global>{`
+      <style>{`
         @keyframes float1 {
           0%, 100% { transform: translate(0, 0) rotate(0deg); }
           50% { transform: translate(20px, 20px) rotate(5deg); }

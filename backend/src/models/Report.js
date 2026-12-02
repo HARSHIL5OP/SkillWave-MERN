@@ -21,6 +21,7 @@ const reportSchema = new mongoose.Schema(
       type: String,
       required: [true, 'Report reason is required'],
       trim: true,
+      maxlength: [1000, 'Report reason cannot exceed 1000 characters'],
     },
     status: {
       type: String,

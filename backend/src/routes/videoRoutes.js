@@ -8,6 +8,7 @@ import {
   toggleLikeVideo,
   rateVideo,
   reportVideo,
+  getVideoReports,
 } from '../controllers/videoController.js';
 import {
   getVideoComments,
@@ -34,6 +35,7 @@ router.route('/:id')
 router.post('/:id/like', protect, toggleLikeVideo);
 router.post('/:id/rate', protect, rateVideo);
 router.post('/:id/report', protect, reportVideo);
+router.get('/:id/reports', protect, authorizeRoles('teacher', 'admin'), getVideoReports);
 
 // Comments & Replies
 router.route('/:id/comments')

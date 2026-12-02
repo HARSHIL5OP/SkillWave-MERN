@@ -1,12 +1,14 @@
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
 export const validateRegisterInput = (data) => {
   const errors = [];
-  if (!data.name || data.name.trim() === '') {
+  if (!data.name || typeof data.name !== 'string' || data.name.trim() === '') {
     errors.push('Name is required');
   }
-  if (!data.email || !/^\w+([.-]?\w+)*@\w+([.-]?\w+)*(\.\w{2,3})+$/.test(data.email)) {
+  if (!data.email || typeof data.email !== 'string' || !EMAIL_REGEX.test(data.email.trim())) {
     errors.push('A valid email address is required');
   }
-  if (!data.password || data.password.length < 6) {
+  if (!data.password || typeof data.password !== 'string' || data.password.length < 6) {
     errors.push('Password must be at least 6 characters long');
   }
   if (data.role && !['learner', 'teacher', 'admin'].includes(data.role)) {
@@ -20,10 +22,10 @@ export const validateRegisterInput = (data) => {
 
 export const validateLoginInput = (data) => {
   const errors = [];
-  if (!data.email || !/^\w+([.-]?\w+)*@\w+([.-]?\w+)*(\.\w{2,3})+$/.test(data.email)) {
+  if (!data.email || typeof data.email !== 'string' || !EMAIL_REGEX.test(data.email.trim())) {
     errors.push('A valid email address is required');
   }
-  if (!data.password || data.password.trim() === '') {
+  if (!data.password || typeof data.password !== 'string' || data.password.trim() === '') {
     errors.push('Password is required');
   }
   return {

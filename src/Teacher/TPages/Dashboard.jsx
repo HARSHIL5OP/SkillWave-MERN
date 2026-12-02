@@ -4,9 +4,8 @@ import { Video, Code, Calendar, Clock, TrendingUp, BarChart2, Activity, UserChec
 import { motion, AnimatePresence } from 'framer-motion';
 import { analyticsAPI } from '../../api/analyticsAPI';
 import { useNavigate } from 'react-router-dom';
-import { useMediaQuery } from 'react-responsive';
 
-const StatCard = ({ title, value, icon, trend, color }) => {
+const StatCard = ({ title, value, icon, color }) => {
   const colors = {
     blue: { bg: 'from-blue-50 to-blue-100', text: 'text-blue-600', iconBg: 'bg-blue-100', border: 'border-blue-200' },
     purple: { bg: 'from-purple-50 to-purple-100', text: 'text-purple-600', iconBg: 'bg-purple-100', border: 'border-purple-200' },
@@ -95,9 +94,7 @@ export default function Dashboard() {
   const [challengeCount, setChallengeCount] = useState(0);
   const [eventCount, setEventCount] = useState(0);
   const [recentActivities, setRecentActivities] = useState([]);
-  const [activeTab, setActiveTab] = useState('overview');
   const navigate = useNavigate();
-  const isMobile = useMediaQuery({ query: '(max-width: 768px)' });
 
   useEffect(() => {
     const fetchData = async () => {

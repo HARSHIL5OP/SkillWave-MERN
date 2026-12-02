@@ -194,23 +194,21 @@ export function AddUserForm({ onClose }) {
 
       setShowSuccess(true);
       setTimeout(() => {
-        if (showSuccess) {
-          setFormData({
-            name: '',
-            email: '',
-            password: '',
-            phone: '',
-            address: '',
-            dateOfBirth: '',
-            dateOfJoining: '',
-            role: 'teacher',
-            designation: '',
-            profileImage: null,
-          });
-          setImagePreview(null);
-          setShowSuccess(false);
-          if (isEditMode) navigate('/admin/users');
-        }
+        setFormData({
+          name: '',
+          email: '',
+          password: '',
+          phone: '',
+          address: '',
+          dateOfBirth: '',
+          dateOfJoining: '',
+          role: 'teacher',
+          designation: '',
+          profileImage: null,
+        });
+        setImagePreview(null);
+        setShowSuccess(false);
+        if (isEditMode) navigate('/admin/users');
       }, 2000);
     } catch (error) {
       console.error('Error saving user:', error);
@@ -266,7 +264,7 @@ export function AddUserForm({ onClose }) {
           <Button 
             variant="ghost" 
             size="icon" 
-            onClick={true ? () => navigate('/admin/users') : onClose}
+            onClick={onClose || (() => navigate('/admin/users'))}
             className="hover:bg-gray-200 rounded-full transition-colors"
           >
             <X className="h-5 w-5 text-gray-500" />
@@ -312,7 +310,7 @@ export function AddUserForm({ onClose }) {
                   </Button>
                   <Button 
                     variant="outline" 
-                    onClick={true ? () => navigate('/admin/users') : onClose}
+                    onClick={onClose || (() => navigate('/admin/users'))}
                     className="px-6 border-gray-300"
                   >
                     {isEditMode ? 'View All Users' : 'Close'}

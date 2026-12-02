@@ -1,7 +1,5 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import * as toxicity from '@tensorflow-models/toxicity';
-import '@tensorflow/tfjs';
 import {
   ArrowLeft,
   Star,
@@ -43,7 +41,6 @@ export default function VideoPlayerPage() {
   const [isPlaying, setIsPlaying] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [hasLiked, setHasLiked] = useState(false);
-  const [hasBookmarked, setHasBookmarked] = useState(false);
   const [hasViewed, setHasViewed] = useState(false);
   const [userRating, setUserRating] = useState(0);
   const [showCommentForm, setShowCommentForm] = useState(false);
@@ -59,9 +56,9 @@ export default function VideoPlayerPage() {
   const [duration, setDuration] = useState(0);
   const [showDescription, setShowDescription] = useState(false);
   const [showControls, setShowControls] = useState(true);
-  const [isMobile, setIsMobile] = useState(false);
+  const [, setIsMobile] = useState(false);
   const [showMoreOptions, setShowMoreOptions] = useState(false);
-  const [isSeeking, setIsSeeking] = useState(false);
+  const [isSeeking] = useState(false);
   const [error, setError] = useState(null);
   const [success, setSuccess] = useState(null);
 
@@ -77,21 +74,32 @@ export default function VideoPlayerPage() {
   const { user, userId } = useAuth();
   const userEmail = user?.email;
 
+  const togglePlayPauseRef = useRef(null);
+
   // to load the toxicity model
   useEffect(() => {
+    let cancelled = false;
     const loadModel = async () => {
       try {
+        await import('@tensorflow/tfjs');
+        const toxicity = await import('@tensorflow-models/toxicity');
+        if (cancelled) return;
         const threshold = 0.6; // Adjust sensitivity (0-1)
         const model = await toxicity.load(threshold);
-        setToxicityModel(model);
-        setIsToxicityModelLoading(false);
+        if (!cancelled) {
+          setToxicityModel(model);
+          setIsToxicityModelLoading(false);
+        }
       } catch (error) {
         console.error('Error loading toxicity model:', error);
-        setIsToxicityModelLoading(false);
+        if (!cancelled) setIsToxicityModelLoading(false);
       }
     };
 
     loadModel();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
 
@@ -137,6 +145,19 @@ export default function VideoPlayerPage() {
 
     return () => clearTimeout(timer);
   }, [isPlaying, showControls, isFullscreen]);
+
+  const fetchComments = useCallback(async () => {
+    if (!id) return;
+
+    try {
+      const data = await videosAPI.getComments(id);
+      setComments(data || []);
+      setShowComments(true);
+    } catch (error) {
+      console.error("Error fetching comments:", error);
+      setError("Failed to load comments");
+    }
+  }, [id]);
 
   // Fetch video data
   useEffect(() => {
@@ -184,7 +205,7 @@ export default function VideoPlayerPage() {
 
     fetchVideoData();
     fetchComments();
-  }, [id, userId, userEmail]);
+  }, [id, userId, userEmail, fetchComments]);
 
   // Video time updates
   useEffect(() => {
@@ -197,15 +218,18 @@ export default function VideoPlayerPage() {
       }
     };
     const updateDuration = () => setDuration(video.duration);
+    const handleVideoClick = () => {
+      togglePlayPauseRef.current?.();
+    };
 
     video.addEventListener('timeupdate', updateTime);
     video.addEventListener('durationchange', updateDuration);
-    video.addEventListener('click', togglePlayPause);
+    video.addEventListener('click', handleVideoClick);
 
     return () => {
       video.removeEventListener('timeupdate', updateTime);
       video.removeEventListener('durationchange', updateDuration);
-      video.removeEventListener('click', togglePlayPause);
+      video.removeEventListener('click', handleVideoClick);
     };
   }, [videoData, isSeeking]);
 
@@ -236,19 +260,6 @@ const checkToxicity = async (text) => {
       setShowComments(false);
     } else {
       await fetchComments();
-    }
-  };
-
-  const fetchComments = async () => {
-    if (!id) return;
-
-    try {
-      const data = await videosAPI.getComments(id);
-      setComments(data || []);
-      setShowComments(true);
-    } catch (error) {
-      console.error("Error fetching comments:", error);
-      setError("Failed to load comments");
     }
   };
 
@@ -422,12 +433,16 @@ const checkToxicity = async (text) => {
     }
   };
 
+  togglePlayPauseRef.current = togglePlayPause;
+
   const seek = (time) => {
     if (videoRef.current) {
       videoRef.current.currentTime += time;
       setShowControls(true);
     }
   };
+
+  togglePlayPauseRef.current = togglePlayPause;
 
   const toggleFullscreen = () => {
     if (!containerRef.current) return;
