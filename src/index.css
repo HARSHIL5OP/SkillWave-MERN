@@ -1,4 +1,63 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --sw-bg: #f8fafc;
+  --sw-surface: #ffffff;
+  --sw-surface-muted: #f1f5f9;
+  --sw-text: #0f172a;
+  --sw-text-muted: #475569;
+  --sw-border: #e2e8f0;
+}
+
+.dark {
+  --sw-bg: #0f172a;
+  --sw-surface: #1e293b;
+  --sw-surface-muted: #334155;
+  --sw-text: #f8fafc;
+  --sw-text-muted: #94a3b8;
+  --sw-border: #334155;
+}
+
+body {
+  background-color: var(--sw-bg);
+  color: var(--sw-text);
+}
+
+/* Consistent global dark-theme surface & text adaptation */
+.dark .bg-white {
+  background-color: #1e293b !important;
+}
+.dark .bg-gray-50 {
+  background-color: #0f172a !important;
+}
+.dark .bg-gray-100 {
+  background-color: #1e293b !important;
+}
+.dark .text-gray-900,
+.dark .text-gray-800 {
+  color: #f1f5f9 !important;
+}
+.dark .text-gray-700,
+.dark .text-gray-600 {
+  color: #cbd5e1 !important;
+}
+.dark .border-gray-200,
+.dark .border-gray-100 {
+  border-color: #334155 !important;
+}
+.dark aside {
+  background-color: #1e293b !important;
+  border-color: #334155 !important;
+}
+.dark header {
+  background-color: rgba(15, 23, 42, 0.9) !important;
+  border-color: #334155 !important;
+}
+.dark .bg-blue-50,
+.dark .bg-indigo-50 {
+  background-color: rgba(30, 58, 138, 0.35) !important;
+}
 
 @keyframes blob {
   0%,

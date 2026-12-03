@@ -117,7 +117,7 @@ export const seedDatabase = async () => {
           description:
             'A comprehensive guide to building interactive, high-performance web applications using modern React Hooks, Vite, and Tailwind CSS.',
           videoUrl:
-            'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4',
+            'https://www.w3schools.com/html/mov_bbb.mp4',
           thumbnailUrl:
             'https://images.unsplash.com/photo-1633356122544-f134324a6cee?w=800',
           teacher: teacherUser._id,
@@ -145,7 +145,7 @@ export const seedDatabase = async () => {
           description:
             'Learn production architecture, JWT authentication, Mongoose ORM data modeling, error handling, and clean modular code design.',
           videoUrl:
-            'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4',
+            'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4',
           thumbnailUrl:
             'https://images.unsplash.com/photo-1627398242454-45a1465c2479?w=800',
           teacher: teacherUser._id,
@@ -173,7 +173,7 @@ export const seedDatabase = async () => {
           description:
             'Understand gradient descent, backpropagation, convolutional layers, and model training in Python.',
           videoUrl:
-            'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4',
+            'https://media.w3.org/2010/05/sintel/trailer.mp4',
           thumbnailUrl:
             'https://images.unsplash.com/photo-1555949963-aa79dcee981c?w=800',
           teacher: teacherUser._id,

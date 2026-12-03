@@ -28,10 +28,10 @@ const toggleReadMore = () => setIsExpanded(!isExpanded);
   onMouseEnter={() => setIsHovered(true)}
   onMouseLeave={() => setIsHovered(false)}
 >
-  <div className="h-full flex flex-col justify-between bg-gradient-to-br from-white to-gray-50 rounded-2xl shadow-xl overflow-hidden border border-gray-100 transition-all duration-300 group-hover:shadow-2xl group-hover:border-gray-200">
+  <div className="h-full flex flex-col justify-between bg-white dark:bg-slate-800 rounded-2xl shadow-md dark:shadow-xl overflow-hidden border border-gray-200 dark:border-slate-700 transition-all duration-300 group-hover:shadow-lg dark:group-hover:border-slate-600">
     
     {isHovered && (
-      <div className="absolute inset-0 bg-gradient-to-r from-blue-50/20 to-purple-50/20 pointer-events-none" />
+      <div className="absolute inset-0 bg-gradient-to-r from-blue-50/20 to-purple-50/20 dark:from-blue-900/10 dark:to-purple-900/10 pointer-events-none" />
     )}
 
     <div className="p-6 flex flex-col justify-between h-full">
@@ -92,7 +92,7 @@ const toggleReadMore = () => setIsExpanded(!isExpanded);
               }
               window.open(resolveBackendAssetUrl(challenge.problemStatementUrl), '_blank', 'noopener,noreferrer');
             }}
-            className="w-1/2 flex items-center justify-center gap-2 px-4 py-3 bg-white border border-gray-200 text-gray-700 rounded-lg hover:bg-gray-50 hover:border-gray-300 transition-colors"
+            className="w-1/2 flex items-center justify-center gap-2 px-4 py-3 bg-white dark:bg-slate-700 border border-gray-200 dark:border-slate-600 text-gray-700 dark:text-slate-200 rounded-lg hover:bg-gray-50 dark:hover:bg-slate-600 hover:border-gray-300 transition-colors"
           >
             <FileText className="h-5 w-5" />
             <span className="font-medium">Problem</span>
@@ -107,7 +107,7 @@ const toggleReadMore = () => setIsExpanded(!isExpanded);
               }
               window.open(resolveBackendAssetUrl(challenge.solutionUrl), '_blank', 'noopener,noreferrer');
             }}
-            className="w-1/2 flex items-center justify-center gap-2 px-4 py-3 bg-white border border-gray-200 text-gray-700 rounded-lg hover:bg-gray-50 hover:border-gray-300 transition-colors"
+            className="w-1/2 flex items-center justify-center gap-2 px-4 py-3 bg-white dark:bg-slate-700 border border-gray-200 dark:border-slate-600 text-gray-700 dark:text-slate-200 rounded-lg hover:bg-gray-50 dark:hover:bg-slate-600 hover:border-gray-300 transition-colors"
           >
             <FileText className="h-5 w-5" />
             <span className="font-medium">Solution</span>

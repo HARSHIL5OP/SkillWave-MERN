@@ -5,7 +5,7 @@ let mongoMemoryServerInstance = null;
 export const getIsInMemory = () => Boolean(mongoMemoryServerInstance);
 
 export const connectDB = async () => {
-  const uri = process.env.MONGODB_URI || 'mongodb://localhost:27017/skillwave';
+  const uri = process.env.MONGO_URI || process.env.MONGODB_URI || 'mongodb://localhost:27017/skillwave';
 
   try {
     // Set 3 second timeout for initial connection attempt to localhost

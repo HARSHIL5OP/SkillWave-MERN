@@ -61,6 +61,9 @@ export default function VideoPlayerPage() {
   const [isSeeking] = useState(false);
   const [error, setError] = useState(null);
   const [success, setSuccess] = useState(null);
+  const [videoLoading, setVideoLoading] = useState(true);
+  const [videoBuffering, setVideoBuffering] = useState(false);
+  const [videoError, setVideoError] = useState(null);
 
 
   const [isLikeLoading, setIsLikeLoading] = useState(false);
@@ -616,15 +619,72 @@ const checkToxicity = async (text) => {
         >
           <video
             ref={videoRef}
-            className={`w-full ${isFullscreen ? 'h-screen' : 'aspect-video'}`}
+            className={`w-full ${isFullscreen ? 'h-screen' : 'aspect-video'} bg-black`}
             src={videoData?.videoUrl}
             controls={isFullscreen}
+            preload="metadata"
             onClick={togglePlayPause}
             onTimeUpdate={handleTimeUpdate}
+            onLoadStart={() => {
+              setVideoLoading(true);
+              setVideoError(null);
+            }}
+            onCanPlay={() => {
+              setVideoLoading(false);
+              setVideoBuffering(false);
+            }}
+            onWaiting={() => setVideoBuffering(true)}
+            onPlaying={() => {
+              setVideoLoading(false);
+              setVideoBuffering(false);
+              setIsPlaying(true);
+            }}
+            onError={() => {
+              setVideoLoading(false);
+              setVideoBuffering(false);
+              setIsPlaying(false);
+              const code = videoRef.current?.error?.code;
+              const msg =
+                code === 2
+                  ? "Network error while loading video. Check your connection and retry."
+                  : code === 3
+                  ? "Video decoding failed. The media file may be corrupted."
+                  : code === 4
+                  ? "Video source is unavailable or format is not supported by your browser."
+                  : "Unable to load video playback.";
+              setVideoError(msg);
+            }}
           />
 
-          {/* Custom Controls (only when not in fullscreen) */}
-          {!isFullscreen && (
+          {(videoLoading || videoBuffering) && !videoError && (
+            <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/30">
+              <div className="h-10 w-10 animate-spin rounded-full border-4 border-purple-500 border-t-transparent" />
+            </div>
+          )}
+
+          {videoError && (
+            <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-black/85 p-6 text-center text-white gap-3">
+              <AlertCircle className="h-10 w-10 text-red-400" />
+              <p className="text-sm sm:text-base max-w-md">{videoError}</p>
+              <button
+                type="button"
+                onClick={() => {
+                  setVideoError(null);
+                  setVideoLoading(true);
+                  if (videoRef.current) {
+                    videoRef.current.load();
+                    videoRef.current.play().catch(() => {});
+                  }
+                }}
+                className="px-4 py-2 rounded-lg bg-purple-600 hover:bg-purple-500 text-sm font-medium transition-colors"
+              >
+                Retry Playback
+              </button>
+            </div>
+          )}
+
+          {/* Custom Controls (only when not in fullscreen and no media error) */}
+          {!isFullscreen && !videoError && (
             <AnimatePresence>
               {(showControls || !isPlaying) && (
                 <motion.div
