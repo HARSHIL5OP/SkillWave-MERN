@@ -51,11 +51,14 @@ export const getRoadmapById = async (req, res, next) => {
 export const saveRoadmap = async (req, res, next) => {
   try {
     const { title, topic, duration, progress = 0, completedSteps = [] } = req.body;
-    const roadmap = req.body.roadmap || req.body.phases || req.body;
+    const roadmap =
+      req.body.roadmap ||
+      req.body.phases ||
+      (Array.isArray(req.body.steps) && req.body.steps.length > 0 ? req.body : null);
     const finalTopic = topic || title || 'General Development';
     const finalTitle = title || `${finalTopic} Roadmap`;
 
-    if (!roadmap) {
+    if (!roadmap || (typeof roadmap === 'object' && Object.keys(roadmap).length === 0)) {
       return sendError(res, 400, 'Roadmap content is required');
     }
 

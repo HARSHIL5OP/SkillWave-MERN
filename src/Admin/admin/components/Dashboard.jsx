@@ -9,8 +9,7 @@ import {
   Layout, Cpu, BookOpen, Mic, Terminal
 } from 'lucide-react';
 import { analyticsAPI } from '../../../api/analyticsAPI';
-import { videosAPI } from '../../../api/videosAPI';
-import { usersAPI } from '../../../api/usersAPI';
+import { useAuth } from '../../../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
 
 // Custom Card Components
@@ -42,6 +41,7 @@ const COLORS = ['#3b82f6', '#10b981', '#f59e0b', '#6366f1', '#ec4899', '#14b8a6'
 
 const Dashboard = () => {
   const navigate = useNavigate();
+  const { logout } = useAuth();
   const [loading, setLoading] = useState(true);
   const [stats, setStats] = useState({});
   const [userGrowthData, setUserGrowthData] = useState([]);
@@ -49,8 +49,6 @@ const Dashboard = () => {
   const [videoUploadData, setVideoUploadData] = useState([]);
   const [topVideos, setTopVideos] = useState([]);
   const [reportedVideos, setReportedVideos] = useState([]);
-  const [challengeData, setChallengeData] = useState([]);
-  const [eventData, setEventData] = useState([]);
   const [categoryVideoData, setCategoryVideoData] = useState([]);
   const [challengeTimelineData, setChallengeTimelineData] = useState([]);
   const [eventTimelineData, setEventTimelineData] = useState([]);
@@ -68,8 +66,8 @@ const Dashboard = () => {
           totalVideos: counts.videos || 0,
           totalChallenges: counts.challenges || 0,
           totalEvents: counts.events || 0,
-          reportedVideos: 0,
-          totalCategories: (adminStats.categoryDistribution || []).length || 5,
+          reportedVideos: counts.reportedVideos || 0,
+          totalCategories: (adminStats.categoryDistribution || []).length || 0,
         });
 
         setUserRoleData([
@@ -78,31 +76,31 @@ const Dashboard = () => {
           { name: 'Admins', value: counts.admins || 0 },
         ]);
 
-        setUserGrowthData([
-          { month: 'Jan', count: Math.max(1, Math.floor(counts.users * 0.2)) },
-          { month: 'Feb', count: Math.max(1, Math.floor(counts.users * 0.4)) },
-          { month: 'Mar', count: counts.users || 1 },
-        ]);
+        setUserGrowthData(adminStats.timelines?.userGrowth || []);
+        setVideoUploadData(adminStats.timelines?.videoUploads || []);
+        setChallengeTimelineData(adminStats.timelines?.challengeTimeline || []);
+        setCategoryVideoData(adminStats.categoryDistribution || []);
+        setEventTypeData(adminStats.eventTypeDistribution || []);
 
-        setVideoUploadData([
-          { month: 'Jan', count: Math.max(1, Math.floor(counts.videos * 0.3)) },
-          { month: 'Feb', count: Math.max(1, Math.floor(counts.videos * 0.6)) },
-          { month: 'Mar', count: counts.videos || 1 },
-        ]);
-
-        setCategoryVideoData(adminStats.categoryDistribution || [
-          { name: 'Web Development', value: 2 },
-          { name: 'Data Science', value: 1 },
-        ]);
-
-        const recentVideos = adminStats.recentActivity?.videos || [];
-        setTopVideos(recentVideos.map((v) => ({
+        const topList = adminStats.topVideos || adminStats.recentActivity?.videos || [];
+        setTopVideos(topList.map((v) => ({
           title: v.title || v.video_title,
-          views: v.views || 150,
+          views: v.views ?? 0,
         })));
 
-        setChallengeData(adminStats.recentActivity?.challenges || []);
-        setEventData(adminStats.recentActivity?.events || []);
+        const eventsList = adminStats.recentActivity?.events || [];
+        setEventTimelineData(eventsList.map((ev) => ({
+          name: ev.title,
+          type: ev.eventType || 'Workshop',
+          formattedDate: ev.eventDate ? new Date(ev.eventDate).toLocaleDateString() : 'TBD',
+        })));
+
+        setReportedVideos(
+          (adminStats.reportedVideos || []).map((v) => ({
+            video_title: v.title,
+            report_count: v.reportCount || 0,
+          }))
+        );
 
         setLoading(false);
       } catch (error) {
@@ -116,8 +114,8 @@ const Dashboard = () => {
 
   const handleLogout = async () => {
     try {
-      await signOut(auth);
-      navigate("/");
+      await logout();
+      navigate("/login");
     } catch (error) {
       console.error("Logout error:", error);
     }
@@ -130,14 +128,6 @@ const Dashboard = () => {
       </div>
     );
   }
-
-  // Custom icons for categories and event types
-  const categoryIcons = {
-    'Web Development': <Code className="h-4 w-4" />,
-    'Machine Learning': <Cpu className="h-4 w-4" />,
-    'UI/UX Design': <Layout className="h-4 w-4" />,
-    'Data Science': <BookOpen className="h-4 w-4" />
-  };
 
   const eventTypeIcons = {
     'Webinar': <Mic className="h-4 w-4" />,

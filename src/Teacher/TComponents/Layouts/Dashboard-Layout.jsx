@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../../../context/AuthContext";
+import ThemeToggle from "../../../components/ThemeToggle";
 import {
   LayoutDashboard,
   Video,
@@ -183,10 +184,10 @@ export default function DashboardLayout({ children }) {
                   `}
                 >
                   {isCurrentPath(item.path) && (
-                    <span className="absolute left-0 w-1.5 h-8 bg-blue-600 rounded-r-full"></span>
+                    <span className="absolute left-0 w-1.5 h-8 bg-blue-600 dark:bg-blue-400 rounded-r-full"></span>
                   )}
-                  <div className={`p-2 rounded-lg ${isCurrentPath(item.path) ? "bg-blue-100" : "bg-gray-100"}`}>
-                    <item.icon size={20} className={isCurrentPath(item.path) ? "text-blue-600" : "text-gray-600"} />
+                  <div className={`p-2 rounded-lg ${isCurrentPath(item.path) ? "bg-blue-100 dark:bg-blue-800/50" : "bg-gray-100 dark:bg-slate-800"}`}>
+                    <item.icon size={20} className={isCurrentPath(item.path) ? "text-blue-600 dark:text-blue-300" : "text-gray-600 dark:text-slate-400"} />
                   </div>
                   <span>{item.label}</span>
                 </button>
@@ -219,7 +220,7 @@ export default function DashboardLayout({ children }) {
       {/* Main Content */}
       <main
         className={`
-          flex-1 min-h-screen
+          flex-1 min-h-screen bg-gray-50 dark:bg-slate-900 text-gray-900 dark:text-slate-100
           transition-all duration-500 ease-[cubic-bezier(0.33,1,0.68,1)]
           ${sidebarOpen ? "md:ml-72" : "md:ml-24"}
         `}
@@ -229,7 +230,7 @@ export default function DashboardLayout({ children }) {
   <div className="flex items-center gap-2 sm:gap-3">
     <button
       onClick={() => setChatBot(!chatBot)}
-      className="flex items-center gap-1.5 sm:gap-2 px-3 py-1.5 sm:px-4 sm:py-2 rounded-full bg-gradient-to-r from-purple-50 to-indigo-50 text-purple-600 hover:from-purple-100 hover:to-indigo-100 transition-all shadow-sm hover:shadow-md active:scale-[0.98]"
+      className="flex items-center gap-1.5 sm:gap-2 px-3 py-1.5 sm:px-4 sm:py-2 rounded-full bg-gradient-to-r from-purple-50 to-indigo-50 dark:from-purple-900/40 dark:to-indigo-900/40 text-purple-600 dark:text-purple-300 hover:from-purple-100 hover:to-indigo-100 dark:hover:from-purple-900/60 dark:hover:to-indigo-900/60 transition-all shadow-sm hover:shadow-md active:scale-[0.98]"
     >
       <div className="relative">
         <Bot size={18} className="sm:size-[20px]" />
@@ -239,6 +240,7 @@ export default function DashboardLayout({ children }) {
       </div>
       <span className="text-sm sm:text-base font-medium">AI Assistant</span>
     </button>
+    <ThemeToggle />
   </div>
 
   <div

@@ -3,11 +3,11 @@ import bcrypt from 'bcryptjs';
 
 const preferenceSchema = new mongoose.Schema(
   {
-    category: { type: String, default: '' },
-    subcategory: { type: String, default: '' },
+    category: { type: String, default: '', maxlength: 100 },
+    subcategory: { type: String, default: '', maxlength: 100 },
     currentSkills: { type: [String], default: [] },
     wantToLearn: { type: [String], default: [] },
-    futureGoals: { type: String, default: '' },
+    futureGoals: { type: String, default: '', maxlength: 1000 },
   },
   { _id: false }
 );
@@ -18,6 +18,7 @@ const userSchema = new mongoose.Schema(
       type: String,
       required: [true, 'Please provide a name'],
       trim: true,
+      maxlength: [120, 'Name cannot exceed 120 characters'],
     },
     email: {
       type: String,
@@ -25,8 +26,9 @@ const userSchema = new mongoose.Schema(
       unique: true,
       lowercase: true,
       trim: true,
+      maxlength: [254, 'Email cannot exceed 254 characters'],
       match: [
-        /^\w+([.-]?\w+)*@\w+([.-]?\w+)*(\.\w{2,3})+$/,
+        /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/,
         'Please provide a valid email address',
       ],
     },
@@ -45,6 +47,22 @@ const userSchema = new mongoose.Schema(
       default: '',
     },
     phone: {
+      type: String,
+      default: '',
+    },
+    address: {
+      type: String,
+      default: '',
+    },
+    dateOfBirth: {
+      type: String,
+      default: '',
+    },
+    dateOfJoining: {
+      type: String,
+      default: '',
+    },
+    designation: {
       type: String,
       default: '',
     },

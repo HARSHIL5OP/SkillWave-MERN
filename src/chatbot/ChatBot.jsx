@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import { Moon, Sun, X } from "lucide-react";
 const Chatbot_Chat = "/Chatbot_Chat.jpg";
 import { aiAPI } from "../api/aiAPI";
@@ -49,6 +50,7 @@ const MessageBubble = ({ message, isUser }) => {
 };
 
 const ChatBot = ({ onClose }) => {
+  const navigate = useNavigate();
   const [input, setInput] = useState("");
   const [messages, setMessages] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -109,7 +111,7 @@ const ChatBot = ({ onClose }) => {
         } rounded-2xl shadow-2xl flex flex-col overflow-hidden relative`}
       >
         <button
-          onClick={onClose}
+          onClick={() => (onClose ? onClose() : navigate(-1))}
           className="absolute top-4 right-4 z-10 p-2 rounded-full hover:bg-gray-100/20 transition-colors"
         >
           <X size={20} className="text-white" />

@@ -1,4 +1,6 @@
-import mongoose from 'mongoose';
+import { pathToFileURL } from 'url';
+import dotenv from 'dotenv';
+import { connectDB, disconnectDB } from '../config/db.js';
 import User from '../models/User.js';
 import Category from '../models/Category.js';
 import Video from '../models/Video.js';
@@ -58,10 +60,9 @@ export const seedDatabase = async () => {
 
     // 2. Seed Default Users if empty
     const adminExists = await User.findOne({ email: 'admin@skillwave.edu' });
-    let adminUser = adminExists;
     if (!adminExists) {
       console.log('[Seed] Creating default Admin user...');
-      adminUser = await User.create({
+      await User.create({
         name: 'SkillWave Administrator',
         email: 'admin@skillwave.edu',
         password: 'Admin@123',
@@ -116,7 +117,7 @@ export const seedDatabase = async () => {
           description:
             'A comprehensive guide to building interactive, high-performance web applications using modern React Hooks, Vite, and Tailwind CSS.',
           videoUrl:
-            'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4',
+            'https://www.w3schools.com/html/mov_bbb.mp4',
           thumbnailUrl:
             'https://images.unsplash.com/photo-1633356122544-f134324a6cee?w=800',
           teacher: teacherUser._id,
@@ -144,7 +145,7 @@ export const seedDatabase = async () => {
           description:
             'Learn production architecture, JWT authentication, Mongoose ORM data modeling, error handling, and clean modular code design.',
           videoUrl:
-            'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4',
+            'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4',
           thumbnailUrl:
             'https://images.unsplash.com/photo-1627398242454-45a1465c2479?w=800',
           teacher: teacherUser._id,
@@ -172,7 +173,7 @@ export const seedDatabase = async () => {
           description:
             'Understand gradient descent, backpropagation, convolutional layers, and model training in Python.',
           videoUrl:
-            'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4',
+            'https://media.w3.org/2010/05/sintel/trailer.mp4',
           thumbnailUrl:
             'https://images.unsplash.com/photo-1555949963-aa79dcee981c?w=800',
           teacher: teacherUser._id,
@@ -199,10 +200,8 @@ export const seedDatabase = async () => {
           title: 'Two Sum & Hash Map Optimization',
           description:
             'Given an array of integers nums and an integer target, return indices of the two numbers such that they add up to target in O(n) time.',
-          problemStatementUrl:
-            'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf',
-          solutionUrl:
-            'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf',
+          problemStatementUrl: '/static/challenges/two-sum-problem.pdf',
+          solutionUrl: '/static/challenges/two-sum-solution.pdf',
           teacher: teacherUser._id,
           teacherName: teacherUser.name,
           teacherEmail: teacherUser.email,
@@ -213,10 +212,8 @@ export const seedDatabase = async () => {
           title: 'Binary Search Tree Validation',
           description:
             'Determine if a given binary tree is a valid binary search tree (BST) using in-order traversal and bounds validation.',
-          problemStatementUrl:
-            'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf',
-          solutionUrl:
-            'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf',
+          problemStatementUrl: '/static/challenges/validate-bst-problem.pdf',
+          solutionUrl: '/static/challenges/validate-bst-solution.pdf',
           teacher: teacherUser._id,
           teacherName: teacherUser.name,
           teacherEmail: teacherUser.email,
@@ -237,8 +234,7 @@ export const seedDatabase = async () => {
             'Interactive live workshop on structuring enterprise MERN applications, secure JWT handling, and seamless frontend-backend integration.',
           thumbnailUrl:
             'https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?w=800',
-          pdfUrl:
-            'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf',
+          pdfUrl: '/static/challenges/event-guide.pdf',
           eventDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
           registrationClosingDate: new Date(Date.now() + 5 * 24 * 60 * 60 * 1000),
           organizedBy: 'SkillWave Academic Team',
@@ -256,8 +252,7 @@ export const seedDatabase = async () => {
             'Join developers worldwide to build cutting-edge intelligent applications. Cash prizes, mentorship, and project showcases.',
           thumbnailUrl:
             'https://images.unsplash.com/photo-1504384308090-c894fdcc538d?w=800',
-          pdfUrl:
-            'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf',
+          pdfUrl: '/static/challenges/event-guide.pdf',
           eventDate: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000),
           registrationClosingDate: new Date(Date.now() + 10 * 24 * 60 * 60 * 1000),
           organizedBy: 'SkillWave & Tech Partners',
@@ -277,3 +272,16 @@ export const seedDatabase = async () => {
     console.error('[Seed] Error during database seeding:', error.message);
   }
 };
+
+// Allow standalone execution via `npm run seed`
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  dotenv.config();
+  connectDB()
+    .then(() => seedDatabase())
+    .then(() => disconnectDB())
+    .then(() => process.exit(0))
+    .catch((err) => {
+      console.error('[Seed] Standalone seed failed:', err);
+      process.exit(1);
+    });
+}

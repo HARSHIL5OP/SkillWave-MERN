@@ -19,7 +19,7 @@ export const authAPI = {
   logout: async () => {
     try {
       await axiosInstance.post('/auth/logout');
-    } catch (e) {
+    } catch (_e) {
       // Ignore network errors on logout
     }
     localStorage.removeItem('token');

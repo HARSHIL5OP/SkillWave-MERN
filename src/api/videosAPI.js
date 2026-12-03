@@ -41,6 +41,11 @@ export const videosAPI = {
     return response.data.data;
   },
 
+  getReports: async (id) => {
+    const response = await axiosInstance.get(`/videos/${id}/reports`);
+    return response.data.data;
+  },
+
   getComments: async (id) => {
     const response = await axiosInstance.get(`/videos/${id}/comments`);
     return response.data.data;

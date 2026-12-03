@@ -19,14 +19,19 @@ const roadmapSchema = new mongoose.Schema(
     title: {
       type: String,
       default: 'Learning Roadmap',
+      trim: true,
+      maxlength: [200, 'Title cannot exceed 200 characters'],
     },
     topic: {
       type: String,
       required: [true, 'Topic is required'],
+      trim: true,
+      maxlength: [200, 'Topic cannot exceed 200 characters'],
     },
     duration: {
       type: String,
       default: '4 weeks',
+      maxlength: [50, 'Duration cannot exceed 50 characters'],
     },
     progress: {
       type: Number,

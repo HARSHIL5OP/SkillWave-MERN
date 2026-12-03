@@ -18,12 +18,13 @@ const eventTypes = [
 ];
 const organizers = ["Organization", "Community", "College"];
 
-export default function HostEvent() {
+export default function HostEvent({ isAdminEdit = false }) {
   const location = useLocation();
   const propEditData = location.state?.editData || null;
   const navigate = useNavigate();
   const [isLoading, setIsLoading] = useState(false);
   const [errors, setErrors] = useState({});
+  const [thumbnailPreviewUrl, setThumbnailPreviewUrl] = useState("");
 
   // Initialize form data with proper date handling
   const [formData, setFormData] = useState({
@@ -38,6 +39,22 @@ export default function HostEvent() {
     thumbnailURL: null,
     pdfURL: null,
   });
+
+  useEffect(() => {
+    if (!formData.thumbnailURL) {
+      setThumbnailPreviewUrl("");
+      return;
+    }
+    if (typeof formData.thumbnailURL === "string") {
+      setThumbnailPreviewUrl(formData.thumbnailURL);
+      return;
+    }
+    const objectUrl = URL.createObjectURL(formData.thumbnailURL);
+    setThumbnailPreviewUrl(objectUrl);
+    return () => {
+      URL.revokeObjectURL(objectUrl);
+    };
+  }, [formData.thumbnailURL]);
 
   // Convert Firestore Timestamp or Date to datetime-local string
   const formatDateTimeLocal = (date) => {
@@ -163,7 +180,7 @@ export default function HostEvent() {
         await eventsAPI.createEvent(eventData);
       }
 
-      navigate(propEditData ? "/admin/content" : "/teacher/events");
+      navigate(isAdminEdit ? "/admin/content" : "/teacher/events");
     } catch (error) {
       console.error("Error saving event: ", error);
     } finally {
@@ -172,7 +189,7 @@ export default function HostEvent() {
   };
 
   const handleBack = () => {
-    navigate(propEditData ? "/admin/content" : "/teacher/events");
+    navigate(isAdminEdit ? "/admin/content" : "/teacher/events");
   };
 
   return (
@@ -373,13 +390,9 @@ export default function HostEvent() {
             <label className="block text-sm font-medium mb-2">
               Event Thumbnail
             </label>
-            {formData.thumbnailURL && (
+            {thumbnailPreviewUrl && (
               <img
-                src={
-                  typeof formData.thumbnailURL === "string"
-                    ? formData.thumbnailURL
-                    : URL.createObjectURL(formData.thumbnailURL)
-                }
+                src={thumbnailPreviewUrl}
                 alt="Event thumbnail"
                 className="mb-2 h-32 w-32 object-cover rounded-md border"
               />

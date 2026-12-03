@@ -18,6 +18,7 @@ const replySchema = new mongoose.Schema(
       type: String,
       required: true,
       trim: true,
+      maxlength: [2000, 'Reply cannot exceed 2000 characters'],
     },
     isTeacher: {
       type: Boolean,
@@ -56,6 +57,7 @@ const commentSchema = new mongoose.Schema(
       type: String,
       required: [true, 'Comment text is required'],
       trim: true,
+      maxlength: [2000, 'Comment cannot exceed 2000 characters'],
     },
     likes: {
       type: [String],

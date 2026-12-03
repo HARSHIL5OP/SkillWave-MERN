@@ -36,10 +36,11 @@ export const callOpenRouter = async (messages, model = DEFAULT_MODEL, temperatur
 };
 
 export const summarizeContent = async ({ topic, mode = 'explanation', language = 'English', focus = 'both' }) => {
+  const normalizedMode = String(mode || 'explanation').toLowerCase();
   let promptInstruction = '';
-  if (mode === 'summary') {
+  if (normalizedMode === 'summary') {
     promptInstruction = `Provide a concise, high-level summary of "${topic}". Highlight core concepts and architecture in a clean, easily digestible overview.`;
-  } else if (mode === 'keypoints') {
+  } else if (normalizedMode === 'keypoints') {
     promptInstruction = `Provide the essential key points and takeaways for "${topic}". Use structured bullet points and emphasize critical best practices.`;
   } else {
     promptInstruction = `Provide a comprehensive, in-depth explanation of "${topic}". Cover fundamental principles, real-world examples, component workflows, and common pitfalls.`;
@@ -62,7 +63,7 @@ export const summarizeContent = async ({ topic, mode = 'explanation', language =
       { role: 'user', content: promptInstruction },
     ]);
     return content;
-  } catch (err) {
+  } catch {
     // Intelligent fallback in case API limit reached
     return `### ${topic} (${mode.toUpperCase()})\n\n**Overview**:\n${topic} is a vital concept in modern software engineering. This section outlines key principles, best practices, and practical implementation patterns.\n\n- **Core Foundation**: Understand the architectural fundamentals of ${topic}.\n- **Implementation**: Follow modular design and clean coding principles.\n- **Scalability**: Design for maintainability, security, and performance.`;
   }
@@ -106,7 +107,7 @@ Include between 3 to 5 realistic phases with 2 to 4 detailed steps each. Output 
 
     const cleaned = raw.replace(/```json/g, '').replace(/```/g, '').trim();
     return JSON.parse(cleaned);
-  } catch (err) {
+  } catch {
     console.warn('[AIService] Roadmap generation parsing fallback triggered');
     return {
       title: `${topic} Complete Mastery Roadmap`,
@@ -200,7 +201,7 @@ export const chatWithAI = async (messages) => {
   try {
     const reply = await callOpenRouter(formatted, DEFAULT_MODEL, 0.7);
     return reply;
-  } catch (err) {
+  } catch {
     return "I am currently experiencing higher than usual traffic, but I'm here to help! You can explore video courses, coding challenges, or use the AI Summarizer and Roadmap generator on SkillWave.";
   }
 };

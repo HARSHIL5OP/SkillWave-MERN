@@ -17,7 +17,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useAuth } from "../../context/AuthContext";
 import { videosAPI } from "../../api/videosAPI";
 
-const VideoCard = ({ video, getUserName, onDelete }) => {
+const VideoCard = ({ video, onDelete }) => {
   const [imageError, setImageError] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
   const [showMenu, setShowMenu] = useState(false);
@@ -32,7 +32,7 @@ const VideoCard = ({ video, getUserName, onDelete }) => {
       const d = new Date(dateVal);
       if (isNaN(d.getTime())) return "Recently";
       return `${formatDistanceToNow(d)} ago`;
-    } catch (err) {
+    } catch (_err) {
       return "Recently";
     }
   };
@@ -214,10 +214,9 @@ const VideoCard = ({ video, getUserName, onDelete }) => {
 };
 
 export default function Videos() {
- 
+  const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState("");
   const [videos, setVideos] = useState([]);
-  const [users, setUsers] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const { user, userId } = useAuth();
 
@@ -339,7 +338,7 @@ export default function Videos() {
                 : "Get started by uploading your first video"}
             </p>
             <button
-              onClick={() => window.location.href = '/teacher/upload-video'}
+              onClick={() => navigate('/teacher/upload-video')}
               className="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
             >
               Upload Video

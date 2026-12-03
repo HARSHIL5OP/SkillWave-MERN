@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../../../context/AuthContext";
+import ThemeToggle from "../../../components/ThemeToggle";
 import {
   Video,
   Code,
@@ -185,15 +186,15 @@ export default function DashboardLayout1({ children }) {
                   }}
                   className={`
                     w-full flex items-center gap-4 p-4 rounded-xl transition-all
-                    hover:bg-blue-50 text-gray-700 relative
-                    ${isCurrentPath(item.path) ? "bg-blue-50 text-blue-600 font-medium" : ""}
+                    hover:bg-blue-50 dark:hover:bg-slate-800 text-gray-700 dark:text-slate-300 relative
+                    ${isCurrentPath(item.path) ? "bg-blue-50 dark:bg-blue-900/40 text-blue-600 dark:text-blue-300 font-medium" : ""}
                   `}
                 >
                   {isCurrentPath(item.path) && (
-                    <span className="absolute left-0 w-1.5 h-8 bg-blue-600 rounded-r-full"></span>
+                    <span className="absolute left-0 w-1.5 h-8 bg-blue-600 dark:bg-blue-400 rounded-r-full"></span>
                   )}
-                  <div className={`p-2 rounded-lg ${isCurrentPath(item.path) ? "bg-blue-100" : "bg-gray-100"}`}>
-                    <item.icon size={20} className={isCurrentPath(item.path) ? "text-blue-600" : "text-gray-600"} />
+                  <div className={`p-2 rounded-lg ${isCurrentPath(item.path) ? "bg-blue-100 dark:bg-blue-800/50" : "bg-gray-100 dark:bg-slate-800"}`}>
+                    <item.icon size={20} className={isCurrentPath(item.path) ? "text-blue-600 dark:text-blue-300" : "text-gray-600 dark:text-slate-400"} />
                   </div>
                   <span>{item.label}</span>
                 </button>
@@ -226,27 +227,28 @@ export default function DashboardLayout1({ children }) {
       {/* Main Content */}
       <main
         className={`
-          flex-1 min-h-screen
+          flex-1 min-h-screen bg-gray-50 dark:bg-slate-900 text-gray-900 dark:text-slate-100
           transition-all duration-500 ease-[cubic-bezier(0.33,1,0.68,1)]
           ${sidebarOpen ? "md:ml-72" : "md:ml-24"}
         `}
       >
         {/* Header */}
-        <header className="sticky top-0 z-20 backdrop-blur-md shadow-sm p-4 flex items-center justify-between border-b border-gray-200/50" style={{ backgroundColor: 'transparent' }}>
+        <header className="sticky top-0 z-20 backdrop-blur-md bg-white/95 dark:bg-slate-900/95 shadow-sm p-4 flex items-center justify-between border-b border-gray-200/50 dark:border-slate-700/50">
   <div className="flex items-center gap-4">
     <button
       onClick={() => setChatBot(!chatBot)}
-      className="flex items-center gap-2 px-4 py-2 rounded-full bg-gradient-to-r from-purple-50 to-indigo-50 text-purple-600 hover:from-purple-100 hover:to-indigo-100 transition-all shadow-sm"
+      className="flex items-center gap-2 px-4 py-2 rounded-full bg-gradient-to-r from-purple-50 to-indigo-50 dark:from-purple-900/40 dark:to-indigo-900/40 text-purple-600 dark:text-purple-300 hover:from-purple-100 hover:to-indigo-100 dark:hover:from-purple-900/60 dark:hover:to-indigo-900/60 transition-all shadow-sm"
     >
       <div className="relative">
         <Bot size={20} />
         {/* Active indicator */}
-        {location.pathname === "/learner/ai-assistant" && (
+        {location.pathname === "/learner/chatbot" && (
           <span className="absolute -top-1 -right-1 w-3 h-3 bg-green-500 rounded-full border-2 border-white"></span>
         )}
       </div>
       <span>AI Assistant</span>
     </button>
+    <ThemeToggle />
   </div>
 
   <div
@@ -307,11 +309,11 @@ export default function DashboardLayout1({ children }) {
                   
                 </div>
                 
-                {user?.preferences?.topics?.length > 0 && (
+                {user?.preferences?.wantToLearn?.length > 0 && (
                   <div className="mt-6">
                     <h3 className="text-sm font-medium text-gray-500 mb-2">Learning Interests</h3>
                     <div className="flex flex-wrap gap-2 justify-center">
-                      {user.preferences.topics.map((topic) => (
+                      {user.preferences.wantToLearn.map((topic) => (
                         <span
                           key={topic}
                           className="px-3 py-1 bg-blue-50 text-blue-600 rounded-full text-xs font-medium"

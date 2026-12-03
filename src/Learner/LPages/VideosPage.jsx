@@ -1,7 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Search, Play, ThumbsUp, Eye, Filter } from "lucide-react";
-import { formatDistanceToNow } from "date-fns";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAuth } from "../../context/AuthContext";
 import { videosAPI } from "../../api/videosAPI";
@@ -21,7 +20,7 @@ const VideoCard = ({ video, getUserName }) => {
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -20 }}
       transition={{ duration: 0.3 }}
-      className="bg-gray-800/50 backdrop-blur-sm rounded-xl overflow-hidden shadow-lg border border-gray-700/50 hover:border-purple-500/50 transition-all duration-300 flex flex-col cursor-pointer group"
+      className="bg-white dark:bg-slate-800/80 rounded-xl overflow-hidden shadow-sm hover:shadow-md border border-gray-200 dark:border-slate-700/60 hover:border-purple-500/50 transition-all duration-300 flex flex-col cursor-pointer group"
       onClick={() => navigate(`/learner/videos/${video.id || video._id}`)}
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
@@ -108,7 +107,7 @@ export default function VideosPage() {
   const [preferredSubcategories, setPreferredSubcategories] = useState([]);
   const { userId } = useAuth();
 
-  const getUserName = (teacherId) => {
+  const getUserName = () => {
     return "SkillWave Instructor";
   };
 
@@ -173,15 +172,15 @@ export default function VideosPage() {
   });
 
   return (
-    <div className="min-h-screen bg-gray-900 text-white p-6">
+    <div className="min-h-screen bg-gray-50 dark:bg-slate-900 text-gray-900 dark:text-white p-6 transition-colors">
       <div className="max-w-7xl mx-auto space-y-6">
         {/* Header and Controls */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
-            <h1 className="text-3xl font-bold bg-gradient-to-r from-purple-400 to-indigo-400 bg-clip-text text-transparent">
+            <h1 className="text-3xl font-bold bg-gradient-to-r from-purple-600 to-indigo-600 dark:from-purple-400 dark:to-indigo-400 bg-clip-text text-transparent">
               Explore Video Courses
             </h1>
-            <p className="text-gray-400 mt-1">
+            <p className="text-gray-600 dark:text-gray-400 mt-1">
               Level up your developer skills with expert-led tutorials
             </p>
           </div>
@@ -192,7 +191,7 @@ export default function VideosPage() {
               className={`px-4 py-2 rounded-xl text-sm font-medium transition-all ${
                 viewMode === "all"
                   ? "bg-purple-600 text-white shadow-lg shadow-purple-600/30"
-                  : "bg-gray-800 text-gray-400 hover:text-white"
+                  : "bg-white dark:bg-slate-800 text-gray-700 dark:text-gray-300 border border-gray-200 dark:border-slate-700 hover:bg-gray-100 dark:hover:bg-slate-700"
               }`}
             >
               All Courses
@@ -202,7 +201,7 @@ export default function VideosPage() {
               className={`px-4 py-2 rounded-xl text-sm font-medium transition-all flex items-center gap-2 ${
                 viewMode === "preferences"
                   ? "bg-purple-600 text-white shadow-lg shadow-purple-600/30"
-                  : "bg-gray-800 text-gray-400 hover:text-white"
+                  : "bg-white dark:bg-slate-800 text-gray-700 dark:text-gray-300 border border-gray-200 dark:border-slate-700 hover:bg-gray-100 dark:hover:bg-slate-700"
               }`}
             >
               <Filter className="w-4 h-4" />
@@ -212,15 +211,15 @@ export default function VideosPage() {
         </div>
 
         {/* Search and Category Filter Bar */}
-        <div className="flex flex-col sm:flex-row items-center gap-4 bg-gray-800/40 p-4 rounded-2xl border border-gray-700/50">
+        <div className="flex flex-col sm:flex-row items-center gap-4 bg-white dark:bg-slate-800/60 p-4 rounded-2xl border border-gray-200 dark:border-slate-700/50 shadow-sm">
           <div className="relative flex-1 w-full">
-            <Search className="w-5 h-5 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+            <Search className="w-5 h-5 absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-500 dark:text-slate-400 pointer-events-none z-10" />
             <input
               type="text"
               placeholder="Search courses by title, topic, or keyword..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-10 pr-4 py-2 bg-gray-700/50 border border-gray-600 rounded-xl text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-purple-500 text-sm"
+              className="w-full pl-11 pr-4 py-2.5 bg-white dark:bg-slate-900 border border-gray-300 dark:border-slate-600 rounded-xl text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500 text-sm transition-colors"
             />
           </div>
 
@@ -232,8 +231,8 @@ export default function VideosPage() {
                   onClick={() => setSelectedCategory(cat)}
                   className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-colors ${
                     selectedCategory === cat
-                      ? "bg-purple-600 text-white"
-                      : "bg-gray-700/50 text-gray-300 hover:bg-gray-700"
+                      ? "bg-purple-600 text-white shadow-sm"
+                      : "bg-gray-100 dark:bg-slate-700 text-gray-700 dark:text-slate-200 border border-gray-200 dark:border-slate-600 hover:bg-gray-200 dark:hover:bg-slate-600"
                   }`}
                 >
                   {cat === "all" ? "All Tracks" : cat}
@@ -266,10 +265,10 @@ export default function VideosPage() {
             </AnimatePresence>
           </div>
         ) : (
-          <div className="text-center py-16 bg-gray-800/20 rounded-2xl border border-gray-800">
-            <Play className="w-12 h-12 mx-auto text-gray-600 mb-3" />
-            <h3 className="text-lg font-medium text-gray-300">No courses found</h3>
-            <p className="text-sm text-gray-500 mt-1">
+          <div className="text-center py-16 bg-white dark:bg-slate-800/60 rounded-2xl border border-gray-200 dark:border-slate-700 shadow-sm">
+            <Play className="w-12 h-12 mx-auto text-gray-400 dark:text-slate-500 mb-3" />
+            <h3 className="text-lg font-semibold text-gray-900 dark:text-white">No courses found</h3>
+            <p className="text-sm text-gray-600 dark:text-slate-400 mt-1">
               Try adjusting your search terms or category filters.
             </p>
           </div>

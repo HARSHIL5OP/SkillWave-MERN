@@ -15,7 +15,7 @@ import { categoriesAPI } from "../../api/categoriesAPI";
 import { usersAPI } from "../../api/usersAPI";
 
 export default function PreferencesPage() {
-  const { user, userId, updateUserProfile } = useAuth();
+  const { userId, updateUserProfile } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
   const [showSuccess, setShowSuccess] = useState(false);
   const [categoriesList, setCategoriesList] = useState([]);

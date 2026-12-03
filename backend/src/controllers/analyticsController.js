@@ -48,12 +48,43 @@ export const getAdminStats = async (req, res, next) => {
     ]);
 
     // Recent activity (latest videos, challenges, events)
-    const [latestVideos, latestChallenges, latestEvents, latestUsers] = await Promise.all([
-      Video.find().sort({ createdAt: -1 }).limit(5).select('title category teacherName createdAt'),
+    const [latestVideos, latestChallenges, latestEvents, latestUsers, reportedVideos, eventTypeDistribution, topVideos] = await Promise.all([
+      Video.find().sort({ createdAt: -1 }).limit(5).select('title category teacherName views reportCount createdAt'),
       Challenge.find().sort({ createdAt: -1 }).limit(5).select('title category teacherName createdAt'),
-      Event.find().sort({ createdAt: -1 }).limit(5).select('title eventDate mode organizedBy createdAt'),
+      Event.find().sort({ createdAt: -1 }).limit(5).select('title eventDate eventType mode organizedBy createdAt'),
       User.find().sort({ createdAt: -1 }).limit(5).select('name email role createdAt'),
+      Video.find({ reportCount: { $gt: 0 } }).sort({ reportCount: -1 }).limit(10).select('title reportCount teacherName createdAt'),
+      Event.aggregate([
+        { $group: { _id: '$eventType', count: { $sum: 1 } } },
+        { $project: { name: '$_id', value: '$count', _id: 0 } },
+      ]),
+      Video.find().sort({ views: -1 }).limit(5).select('title views likeCount'),
     ]);
+
+    const formatMonthly = async (Model) => {
+      const agg = await Model.aggregate([
+        {
+          $group: {
+            _id: { year: { $year: '$createdAt' }, month: { $month: '$createdAt' } },
+            count: { $sum: 1 },
+          },
+        },
+        { $sort: { '_id.year': 1, '_id.month': 1 } },
+      ]);
+      const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      return agg.map((item) => ({
+        month: `${monthNames[(item._id.month - 1) % 12]} ${item._id.year}`,
+        count: item.count,
+      }));
+    };
+
+    const [userGrowth, videoUploads, challengeTimeline] = await Promise.all([
+      formatMonthly(User),
+      formatMonthly(Video),
+      formatMonthly(Challenge),
+    ]);
+
+    const reportedCount = await Video.countDocuments({ reportCount: { $gt: 0 } });
 
     return sendSuccess(res, 200, 'Admin analytics retrieved', {
       counts: {
@@ -66,8 +97,17 @@ export const getAdminStats = async (req, res, next) => {
         events: totalEvents,
         views: totalViews,
         likes: totalLikes,
+        reportedVideos: reportedCount,
       },
       categoryDistribution,
+      eventTypeDistribution,
+      topVideos,
+      reportedVideos,
+      timelines: {
+        userGrowth,
+        videoUploads,
+        challengeTimeline,
+      },
       recentActivity: {
         videos: latestVideos,
         challenges: latestChallenges,

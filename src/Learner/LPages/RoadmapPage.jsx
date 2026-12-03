@@ -1,9 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Card } from '../LComponents/UI/card';
 import { Button } from '../LComponents/UI/Button';
 import { Loader2, Download, AlertCircle, Check, Search, Sparkles, Rocket, BookOpen, Clock, Award, BarChart2, ChevronRight, Trash2, CheckCircle2 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
-import axios from 'axios';
 import { useMediaQuery } from 'react-responsive';
 import { roadmapsAPI } from '../../api/roadmapsAPI';
 import { aiAPI } from '../../api/aiAPI';
@@ -22,6 +21,16 @@ const RoadmapPage = () => {
   const [isGenerating, setIsGenerating] = useState(false);
   const [progress, setProgress] = useState(0);
   const [roadmap, setRoadmap] = useState(null);
+  const [activeRoadmapId, setActiveRoadmapId] = useState(null);
+  const progressIntervalRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      if (progressIntervalRef.current) {
+        clearInterval(progressIntervalRef.current);
+      }
+    };
+  }, []);
   const [pdfReady, setPdfReady] = useState(false);
   const [error, setError] = useState(null);
   const [duration, setDuration] = useState('3 months');
@@ -59,12 +68,6 @@ const RoadmapPage = () => {
     }
   }, [userId]);
 
-  useEffect(() => {
-    if (roadmap && userId) {
-      saveRoadmapToFirestore();
-    }
-  }, [roadmap, userId]);
-
   const loadUserRoadmaps = async (userId) => {
     if (!userId) {
       return;
@@ -87,20 +90,21 @@ const RoadmapPage = () => {
     }
   };
 
-  const saveRoadmapToFirestore = async () => {
-    if (!roadmap || !userId) return;
+  const saveRoadmapToFirestore = async (roadmapToSave) => {
+    if (!roadmapToSave || !userId) return;
 
     setIsSaving(true);
     setError(null);
 
     try {
-      await roadmapsAPI.saveRoadmap({
-        title: roadmap.title,
-        topic: roadmap.title.replace(' Learning Roadmap', ''),
-        duration: roadmap.estimatedTime || duration,
-        roadmap,
-        progress: calculateProgress(roadmap),
+      const saved = await roadmapsAPI.saveRoadmap({
+        title: roadmapToSave.title,
+        topic: roadmapToSave.title.replace(' Learning Roadmap', ''),
+        duration: roadmapToSave.estimatedTime || duration,
+        roadmap: roadmapToSave,
+        progress: calculateProgress(roadmapToSave),
       });
+      setActiveRoadmapId(saved?._id || saved?.id || null);
 
       setSuccessMessage("Roadmap saved successfully!");
       setTimeout(() => setSuccessMessage(null), 3000);
@@ -118,12 +122,13 @@ const RoadmapPage = () => {
   };
 
   const calculateProgress = (roadmap) => {
-    if (!roadmap?.steps) return 0;
+    if (!roadmap?.steps || roadmap.steps.length === 0) return 0;
     const completedSteps = roadmap.steps.filter(step => step.completed).length;
     return Math.round((completedSteps / roadmap.steps.length) * 100);
   };
 
   const loadRoadmap = (selectedRoadmap) => {
+    setActiveRoadmapId(selectedRoadmap.id || selectedRoadmap._id || null);
     setRoadmap(selectedRoadmap.roadmap);
     setShowSavedRoadmaps(false);
   };
@@ -154,14 +159,14 @@ const RoadmapPage = () => {
     doc.setFillColor(37, 99, 235);
     doc.setTextColor(37, 99, 235);
     doc.setFontSize(24);
-    doc.text(roadmap.title, 15, 25);
+    doc.text(roadmap.title || 'Learning Roadmap', 15, 25);
     doc.setFontSize(12);
     doc.setTextColor(75, 85, 99);
-    doc.text(`Estimated time: ${roadmap.estimatedTime}`, 15, 35);
-    doc.text(roadmap.description, 15, 45);
+    doc.text(`Estimated time: ${roadmap.estimatedTime || duration}`, 15, 35);
+    doc.text(roadmap.description || '', 15, 45);
 
     let yPosition = 55;
-    roadmap.steps.forEach((step, index) => {
+    (roadmap.steps || []).forEach((step, index) => {
       if (yPosition > 250) {
         doc.addPage();
         yPosition = 20;
@@ -169,22 +174,23 @@ const RoadmapPage = () => {
 
       doc.setFontSize(16);
       doc.setTextColor(17, 24, 39);
-      doc.text(`${index + 1}. ${step.title}`, 15, yPosition);
+      doc.text(`${index + 1}. ${step.title || 'Step'}`, 15, yPosition);
       yPosition += 10;
 
       doc.setFillColor(229, 231, 235);
       doc.roundedRect(15, yPosition, 40, 8, 2, 2, 'F');
       doc.setFontSize(10);
       doc.setTextColor(55, 65, 81);
-      doc.text(`${step.timeEstimate}`, 20, yPosition + 6);
+      doc.text(`${step.timeEstimate || '1 week'}`, 20, yPosition + 6);
 
-      const typeColor = step.type === 'foundation' ? [59, 130, 246] :
-        step.type === 'core' ? [124, 58, 237] :
-          step.type === 'advanced' ? [234, 88, 12] : [5, 150, 105];
+      const stepType = step.type || 'core';
+      const typeColor = stepType === 'foundation' ? [59, 130, 246] :
+        stepType === 'core' ? [124, 58, 237] :
+          stepType === 'advanced' ? [234, 88, 12] : [5, 150, 105];
       doc.setFillColor(...typeColor.map(c => c + 40));
       doc.roundedRect(60, yPosition, 40, 8, 2, 2, 'F');
       doc.setTextColor(...typeColor);
-      doc.text(step.type.charAt(0).toUpperCase() + step.type.slice(1), 65, yPosition + 6);
+      doc.text(stepType.charAt(0).toUpperCase() + stepType.slice(1), 65, yPosition + 6);
       yPosition += 12;
 
       doc.setFontSize(10);
@@ -217,13 +223,36 @@ const RoadmapPage = () => {
     doc.save(`${roadmap.title.replace(/\s+/g, '_')}_Roadmap.pdf`);
   };
 
-  const toggleStepCompletion = (stepId) => {
-    setRoadmap(prev => ({
-      ...prev,
-      steps: prev.steps.map(step =>
+  const toggleStepCompletion = async (stepId) => {
+    if (!roadmap) return;
+    const updatedRoadmap = {
+      ...roadmap,
+      steps: (roadmap.steps || []).map((step) =>
         step.id === stepId ? { ...step, completed: !step.completed } : step
-      )
-    }));
+      ),
+    };
+    setRoadmap(updatedRoadmap);
+
+    if (activeRoadmapId) {
+      try {
+        const newProgress = calculateProgress(updatedRoadmap);
+        const completedIds = updatedRoadmap.steps.filter((s) => s.completed).map((s) => s.id);
+        await roadmapsAPI.updateRoadmap(activeRoadmapId, {
+          roadmap: updatedRoadmap,
+          progress: newProgress,
+          completedSteps: completedIds,
+        });
+        setSavedRoadmaps((prev) =>
+          prev.map((r) =>
+            (r.id || r._id) === activeRoadmapId
+              ? { ...r, roadmap: updatedRoadmap, progress: newProgress }
+              : r
+          )
+        );
+      } catch (err) {
+        console.error('Error updating roadmap progress:', err);
+      }
+    }
   };
 
   const generateRoadmapWithAI = async () => {
@@ -239,10 +268,12 @@ const RoadmapPage = () => {
     setProgress(0);
     setError(null);
 
-    const interval = setInterval(() => {
+    if (progressIntervalRef.current) clearInterval(progressIntervalRef.current);
+    progressIntervalRef.current = setInterval(() => {
       setProgress(prev => {
         if (prev >= 100) {
-          clearInterval(interval);
+          clearInterval(progressIntervalRef.current);
+          progressIntervalRef.current = null;
           return 100;
         }
         return prev + (10 + Math.random() * 5);
@@ -250,31 +281,6 @@ const RoadmapPage = () => {
     }, 300);
 
     try {
-      const prompt = `Create a detailed learning roadmap for ${topic} covering ${duration}. 
-      Structure it with these phases: Fundamentals, Core Skills, Advanced Techniques, and Specialization. 
-      For each phase, provide:
-      1. Title (specific to ${topic})
-      2. Description (1-2 sentences)
-      3. Type (foundation/core/advanced/specialization)
-      4. Time estimate for this specific step (e.g., "2 weeks", "1 month", "3 days")
-      5. 2-3 specific learning resources with real URLs (title and url)
-      Format as JSON with this structure:
-      {
-        "title": "${topic} Learning Roadmap",
-        "description": "Comprehensive learning path for ${topic}",
-        "estimatedTime": "${duration}",
-        "steps": [
-          {
-            "title": "...",
-            "description": "...",
-            "type": "...",
-            "timeEstimate": "...",
-            "resources": [
-              {"title": "...", "url": "..."}
-            ]
-          }
-        ]
-      }`;
 
       let parsedRoadmap;
       try {
@@ -365,6 +371,7 @@ const RoadmapPage = () => {
       }));
 
       setRoadmap(parsedRoadmap);
+      await saveRoadmapToFirestore(parsedRoadmap);
     } catch (err) {
       console.error("API Error:", err);
       setError({
@@ -431,7 +438,10 @@ const RoadmapPage = () => {
         ]
       });
     } finally {
-      clearInterval(interval);
+      if (progressIntervalRef.current) {
+        clearInterval(progressIntervalRef.current);
+        progressIntervalRef.current = null;
+      }
       setIsGenerating(false);
     }
   };

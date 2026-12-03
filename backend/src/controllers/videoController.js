@@ -3,6 +3,7 @@ import Comment from '../models/Comment.js';
 import Report from '../models/Report.js';
 import { validateVideoInput } from '../validators/videoValidator.js';
 import { sendSuccess, sendError } from '../utils/apiResponse.js';
+import { escapeRegex } from '../utils/escapeRegex.js';
 
 // @desc    Get all videos (with search, category, teacher filtering)
 // @route   GET /api/videos
@@ -30,10 +31,11 @@ export const getVideos = async (req, res, next) => {
     }
 
     if (search) {
+      const safeSearch = escapeRegex(search);
       query.$or = [
-        { title: { $regex: search, $options: 'i' } },
-        { description: { $regex: search, $options: 'i' } },
-        { topic: { $regex: search, $options: 'i' } },
+        { title: { $regex: safeSearch, $options: 'i' } },
+        { description: { $regex: safeSearch, $options: 'i' } },
+        { topic: { $regex: safeSearch, $options: 'i' } },
       ];
     }
 
@@ -63,11 +65,14 @@ export const getVideos = async (req, res, next) => {
 // @access  Private
 export const getVideoById = async (req, res, next) => {
   try {
-    const video = await Video.findByIdAndUpdate(
-      req.params.id,
-      { $inc: { views: 1 } },
-      { new: true }
-    ).populate('teacher', 'name email profileImage');
+    const shouldIncrement = req.query.incrementView !== 'false';
+    const video = shouldIncrement
+      ? await Video.findByIdAndUpdate(
+          req.params.id,
+          { $inc: { views: 1 } },
+          { new: true }
+        ).populate('teacher', 'name email profileImage')
+      : await Video.findById(req.params.id).populate('teacher', 'name email profileImage');
 
     if (!video) {
       return sendError(res, 404, 'Video not found');
@@ -100,7 +105,7 @@ export const createVideo = async (req, res, next) => {
     const videoUrl = req.body.videoUrl || req.body.VideoURL;
     const thumbnailUrl = req.body.thumbnailUrl || req.body.ThumbnailURL || '';
     const category = req.body.category;
-    const subcategory = req.body.subcategory || '';
+    const subcategory = req.body.subcategory || req.body.subCategory || '';
     const topic = req.body.topic || '';
     const duration = req.body.duration || '0:00';
 
@@ -157,6 +162,7 @@ export const updateVideo = async (req, res, next) => {
       ThumbnailURL,
       category,
       subcategory,
+      subCategory,
       topic,
       duration,
       status,
@@ -169,7 +175,9 @@ export const updateVideo = async (req, res, next) => {
     if (videoUrl || VideoURL) video.videoUrl = videoUrl || VideoURL;
     if (thumbnailUrl || ThumbnailURL) video.thumbnailUrl = thumbnailUrl || ThumbnailURL;
     if (category) video.category = category;
-    if (subcategory !== undefined) video.subcategory = subcategory;
+    if (subcategory !== undefined || subCategory !== undefined) {
+      video.subcategory = subcategory !== undefined ? subcategory : subCategory;
+    }
     if (topic !== undefined) video.topic = topic;
     if (duration !== undefined) video.duration = duration;
     if (status !== undefined) video.status = status;
@@ -212,57 +220,83 @@ export const deleteVideo = async (req, res, next) => {
   }
 };
 
-// @desc    Like or Unlike a video
+// @desc    Like or Unlike a video (atomic to prevent duplicate likes under concurrency)
 // @route   POST /api/videos/:id/like
 // @access  Private
 export const toggleLikeVideo = async (req, res, next) => {
   try {
-    const video = await Video.findById(req.params.id);
-    if (!video) {
-      return sendError(res, 404, 'Video not found');
-    }
-
-    const userId = req.user._id.toString();
+    const videoId = req.params.id;
+    const userId = req.user._id;
     const userEmail = req.user.email;
 
-    const existingIndex = video.likedUsers.findIndex(
-      (u) => (u.userId && u.userId.toString() === userId) || u.email === userEmail
+    // Attempt atomic unlike first if user already liked
+    let updated = await Video.findOneAndUpdate(
+      {
+        _id: videoId,
+        $or: [{ 'likedUsers.userId': userId }, { 'likedUsers.email': userEmail }],
+      },
+      {
+        $pull: { likedUsers: { $or: [{ userId }, { email: userEmail }] } },
+        $inc: { likeCount: -1 },
+      },
+      { new: true }
     );
 
     let isLiked = false;
-    if (existingIndex > -1) {
-      // Unlike
-      video.likedUsers.splice(existingIndex, 1);
-      video.likeCount = Math.max(0, video.likeCount - 1);
-      isLiked = false;
-    } else {
-      // Like
-      video.likedUsers.push({ userId: req.user._id, email: userEmail });
-      video.likeCount += 1;
-      isLiked = true;
+
+    if (!updated) {
+      // User has not liked yet -> attempt atomic like
+      updated = await Video.findOneAndUpdate(
+        {
+          _id: videoId,
+          'likedUsers.userId': { $ne: userId },
+          'likedUsers.email': { $ne: userEmail },
+        },
+        {
+          $push: { likedUsers: { userId, email: userEmail } },
+          $inc: { likeCount: 1 },
+        },
+        { new: true }
+      );
+
+      if (!updated) {
+        const current = await Video.findById(videoId);
+        if (!current) {
+          return sendError(res, 404, 'Video not found');
+        }
+        updated = current;
+        isLiked = current.likedUsers.some(
+          (u) =>
+            (u.userId && u.userId.toString() === userId.toString()) ||
+            u.email === userEmail
+        );
+      } else {
+        isLiked = true;
+      }
+    } else if (updated.likeCount < 0) {
+      updated.likeCount = Math.max(0, updated.likedUsers.length);
+      await updated.save();
     }
 
-    await video.save();
-
     return sendSuccess(res, 200, isLiked ? 'Video liked' : 'Video unliked', {
-      likeCount: video.likeCount,
-      like_count: video.likeCount,
+      likeCount: updated.likeCount,
+      like_count: updated.likeCount,
       isLiked,
-      likedUsers: video.likedUsers,
+      likedUsers: updated.likedUsers,
     });
   } catch (error) {
     next(error);
   }
 };
 
-// @desc    Rate a video (1 - 5 stars)
+// @desc    Rate a video (1 - 5 integer stars)
 // @route   POST /api/videos/:id/rate
 // @access  Private
 export const rateVideo = async (req, res, next) => {
   try {
     const ratingValue = Number(req.body.rating);
-    if (!ratingValue || ratingValue < 1 || ratingValue > 5) {
-      return sendError(res, 400, 'Rating must be a number between 1 and 5');
+    if (!Number.isInteger(ratingValue) || ratingValue < 1 || ratingValue > 5) {
+      return sendError(res, 400, 'Rating must be a whole number between 1 and 5');
     }
 
     const video = await Video.findById(req.params.id);
@@ -329,6 +363,93 @@ export const reportVideo = async (req, res, next) => {
     await video.save();
 
     return sendSuccess(res, 201, 'Video reported successfully', report);
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Get reports for a specific video
+// @route   GET /api/videos/:id/reports
+// @access  Private (Owner Teacher or Admin)
+export const getVideoReports = async (req, res, next) => {
+  try {
+    const video = await Video.findById(req.params.id);
+    if (!video) {
+      return sendError(res, 404, 'Video not found');
+    }
+
+    if (req.user.role !== 'admin' && video.teacher.toString() !== req.user._id.toString()) {
+      return sendError(res, 403, 'Not authorized to view reports for this video');
+    }
+
+    const reports = await Report.find({ videoId: video._id })
+      .populate('userId', 'name email')
+      .sort({ createdAt: -1 });
+
+    const formatted = reports.map((r) => ({
+      ...r.toObject(),
+      id: r._id,
+    }));
+
+    return sendSuccess(res, 200, 'Video reports retrieved', formatted);
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Get all reports across all videos (Admin only)
+// @route   GET /api/reports
+// @access  Private (Admin)
+export const getAllReports = async (req, res, next) => {
+  try {
+    const filter = {};
+    if (req.query.status && ['Pending', 'Reviewed', 'Dismissed'].includes(req.query.status)) {
+      filter.status = req.query.status;
+    }
+    if (req.query.videoId) {
+      filter.videoId = req.query.videoId;
+    }
+
+    const reports = await Report.find(filter)
+      .populate('userId', 'name email')
+      .populate('videoId', 'title teacherName teacherEmail status reportCount')
+      .sort({ createdAt: -1 });
+
+    const formatted = reports.map((r) => ({
+      ...r.toObject(),
+      id: r._id,
+    }));
+
+    return sendSuccess(res, 200, 'All reports retrieved', formatted);
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Update report status (Admin only)
+// @route   PATCH /api/reports/:id
+// @access  Private (Admin)
+export const updateReportStatus = async (req, res, next) => {
+  try {
+    const { status } = req.body;
+    if (!['Pending', 'Reviewed', 'Dismissed'].includes(status)) {
+      return sendError(res, 400, 'Status must be Pending, Reviewed, or Dismissed');
+    }
+
+    const report = await Report.findByIdAndUpdate(
+      req.params.id,
+      { status },
+      { new: true }
+    );
+
+    if (!report) {
+      return sendError(res, 404, 'Report not found');
+    }
+
+    return sendSuccess(res, 200, 'Report status updated', {
+      ...report.toObject(),
+      id: report._id,
+    });
   } catch (error) {
     next(error);
   }
