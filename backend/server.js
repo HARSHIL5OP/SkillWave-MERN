@@ -3,7 +3,6 @@ dotenv.config({ path: new URL('./.env', import.meta.url) });
 
 import app from './src/app.js';
 import { connectDB } from './src/config/db.js';
-import { seedDatabase } from './src/utils/seedData.js';
 
 const PORT = process.env.PORT || 5000;
 
@@ -11,7 +10,6 @@ const PORT = process.env.PORT || 5000;
 const startServer = async () => {
   try {
     await connectDB();
-    await seedDatabase();
 
     const server = app.listen(PORT, () => {
       console.log(`[Server] SkillWave Express Server running in ${process.env.NODE_ENV || 'development'} mode on port ${PORT}`);

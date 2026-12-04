@@ -9,6 +9,7 @@ import {
   rateVideo,
   reportVideo,
   getVideoReports,
+  registerVideoView,
 } from '../controllers/videoController.js';
 import {
   getVideoComments,
@@ -31,7 +32,8 @@ router.route('/:id')
   .patch(protect, authorizeRoles('teacher', 'admin'), updateVideo)
   .delete(protect, authorizeRoles('teacher', 'admin'), deleteVideo);
 
-// Like, Rate, Report
+// View, Like, Rate, Report
+router.post('/:id/view', protect, registerVideoView);
 router.post('/:id/like', protect, toggleLikeVideo);
 router.post('/:id/rate', protect, rateVideo);
 router.post('/:id/report', protect, reportVideo);

@@ -11,6 +11,7 @@ export const connectDB = async () => {
   try {
     // Allow longer timeout for Atlas SRV/TLS handshake, short timeout for localhost
     const conn = await mongoose.connect(uri, {
+      dbName: 'skillwave',
       serverSelectionTimeoutMS: isSrv ? 10000 : 3000,
     });
     console.log(`[MongoDB] Connected successfully (PERSISTENT): ${conn.connection.host}/${conn.connection.name}`);

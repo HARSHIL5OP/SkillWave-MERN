@@ -77,6 +77,17 @@ export default function VideoPlayerPage() {
   const userEmail = user?.email;
 
   const togglePlayPauseRef = useRef(null);
+  const watchedSecondsRef = useRef(0);
+  const lastTickTimeRef = useRef(null);
+  const viewRegisteredRef = useRef(false);
+  const viewRequestInFlightRef = useRef(false);
+
+  useEffect(() => {
+    watchedSecondsRef.current = 0;
+    lastTickTimeRef.current = null;
+    viewRegisteredRef.current = false;
+    viewRequestInFlightRef.current = false;
+  }, [id]);
   const incrementedVideoIdRef = useRef(null);
 
   // Preload shared TensorFlow toxicity model
@@ -432,10 +443,50 @@ export default function VideoPlayerPage() {
     setShowControls(true);
   };
 
-  const handleTimeUpdate = (e) => {
-    const percent = (e.target.currentTime / e.target.duration) * 100;
-    if (percent > 90 && !hasViewed) {
-      handleVideoPlay();
+  const handleTimeUpdate = () => {
+    const vid = videoRef.current;
+    if (
+      !vid ||
+      vid.paused ||
+      vid.ended ||
+      vid.seeking ||
+      vid.readyState < 2 ||
+      videoError ||
+      viewRegisteredRef.current
+    ) {
+      lastTickTimeRef.current = null;
+      return;
+    }
+
+    const now = performance.now();
+    if (lastTickTimeRef.current !== null) {
+      const delta = (now - lastTickTimeRef.current) / 1000;
+      if (delta > 0 && delta <= 1.0) {
+        watchedSecondsRef.current += delta;
+      }
+    }
+    lastTickTimeRef.current = now;
+
+    const vidDuration = Number.isFinite(vid.duration) ? vid.duration : duration;
+    const threshold = vidDuration > 0 && vidDuration < 5 ? Math.max(1, vidDuration * 0.8) : 5;
+
+    if (watchedSecondsRef.current >= threshold && !viewRequestInFlightRef.current) {
+      viewRequestInFlightRef.current = true;
+      videosAPI
+        .registerView(id)
+        .then((res) => {
+          viewRegisteredRef.current = true;
+          setHasViewed(true);
+          if (res && typeof res.views === 'number') {
+            setVideoData((prev) => (prev ? { ...prev, views: res.views } : prev));
+          }
+        })
+        .catch(() => {
+          // Do not interrupt playback if view tracking fails
+        })
+        .finally(() => {
+          viewRequestInFlightRef.current = false;
+        });
     }
   };
 
@@ -604,7 +655,16 @@ export default function VideoPlayerPage() {
               setVideoLoading(false);
               setVideoBuffering(false);
             }}
-            onWaiting={() => setVideoBuffering(true)}
+            onWaiting={() => {
+              lastTickTimeRef.current = null;
+              setVideoBuffering(true);
+            }}
+            onPause={() => {
+              lastTickTimeRef.current = null;
+            }}
+            onSeeking={() => {
+              lastTickTimeRef.current = null;
+            }}
             onPlaying={() => {
               setVideoLoading(false);
               setVideoBuffering(false);

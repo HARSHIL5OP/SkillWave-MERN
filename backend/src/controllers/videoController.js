@@ -61,27 +61,15 @@ export const getVideos = async (req, res, next) => {
   }
 };
 
-// @desc    Get single video by ID & increment view count
+// @desc    Get single video by ID (read-only; views are tracked via POST /api/videos/:id/view)
 // @route   GET /api/videos/:id
 // @access  Private
 export const getVideoById = async (req, res, next) => {
   try {
-    const existingVideo = await Video.findById(req.params.id).populate('teacher', 'name email profileImage');
-    if (!existingVideo) {
+    const video = await Video.findById(req.params.id).populate('teacher', 'name email profileImage');
+    if (!video) {
       return sendError(res, 404, 'Video not found');
     }
-
-    const teacherId = (existingVideo.teacher?._id || existingVideo.teacher)?.toString();
-    const isOwner = Boolean(req.user && teacherId && teacherId === req.user._id.toString());
-    const shouldIncrement = req.query.incrementView !== 'false' && !isOwner;
-
-    const video = shouldIncrement
-      ? await Video.findByIdAndUpdate(
-          req.params.id,
-          { $inc: { views: 1 } },
-          { new: true }
-        ).populate('teacher', 'name email profileImage')
-      : existingVideo;
 
     const obj = video.toObject({ virtuals: true });
     return sendSuccess(res, 200, 'Video retrieved', {
@@ -89,6 +77,38 @@ export const getVideoById = async (req, res, next) => {
       id: video._id,
       video_id: video._id,
       user_id: video.teacher?._id || video.teacher,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Register a qualifying playback-based video view
+// @route   POST /api/videos/:id/view
+// @access  Private
+export const registerVideoView = async (req, res, next) => {
+  try {
+    const existingVideo = await Video.findById(req.params.id);
+    if (!existingVideo) {
+      return sendError(res, 404, 'Video not found');
+    }
+
+    if (req.user.role !== 'learner') {
+      return sendSuccess(res, 200, 'Preview views are not counted', {
+        views: existingVideo.views,
+        counted: false,
+      });
+    }
+
+    const updated = await Video.findByIdAndUpdate(
+      existingVideo._id,
+      { $inc: { views: 1 } },
+      { new: true }
+    );
+
+    return sendSuccess(res, 200, 'Video view counted', {
+      views: updated.views,
+      counted: true,
     });
   } catch (error) {
     next(error);
