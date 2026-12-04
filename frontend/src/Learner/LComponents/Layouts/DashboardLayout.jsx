@@ -4,6 +4,7 @@ import { useAuth } from "../../../context/AuthContext";
 import { usersAPI } from "../../../api/usersAPI";
 import { checkTextToxicity } from "../../../utils/toxicityFilter";
 import ThemeToggle from "../../../components/ThemeToggle";
+import EditProfileModal from "../../../components/EditProfileModal";
 import {
   Video,
   Code,
@@ -45,6 +46,7 @@ export default function DashboardLayout1({ children }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [chatBot, setChatBot] = useState(false);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
+  const [isEditProfileOpen, setIsEditProfileOpen] = useState(false);
   const [showLogoutModal, setShowLogoutModal] = useState(false);
   const [teacherReason, setTeacherReason] = useState("");
   const [requestSubmitting, setRequestSubmitting] = useState(false);
@@ -88,7 +90,7 @@ export default function DashboardLayout1({ children }) {
         type: "success",
         message: "Request sent to Admin! Once approved, your Teacher dashboard will unlock.",
       });
-    } catch (err) {
+    } catch (_err) {
       setRequestFeedback({
         type: "error",
         message: err.response?.data?.message || err.message || "Failed to submit request.",
@@ -116,7 +118,7 @@ export default function DashboardLayout1({ children }) {
           message: "Still awaiting Admin approval.",
         });
       }
-    } catch (err) {
+    } catch (_err) {
       setRequestFeedback({
         type: "error",
         message: "Could not refresh status right now.",
@@ -381,6 +383,18 @@ export default function DashboardLayout1({ children }) {
                   className="w-32 h-32 rounded-full border-4 border-white shadow-lg object-cover bg-white"
                 />
               </div>
+              <div className="mt-3 flex justify-center">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsProfileOpen(false);
+                    setIsEditProfileOpen(true);
+                  }}
+                  className="px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium transition-colors"
+                >
+                  Edit Profile & Photo
+                </button>
+              </div>
               
               <div className="text-center mt-6">
                 <h2 className="text-2xl font-bold text-gray-800">{user?.name}</h2>
@@ -517,6 +531,11 @@ export default function DashboardLayout1({ children }) {
           </div>
         </div>
       )}
+      <EditProfileModal
+        isOpen={isEditProfileOpen}
+        onClose={() => setIsEditProfileOpen(false)}
+        roleLabel="Learner"
+      />
     </div>
   );
 }

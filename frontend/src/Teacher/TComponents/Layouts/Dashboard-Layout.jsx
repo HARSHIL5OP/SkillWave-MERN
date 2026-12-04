@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../../../context/AuthContext";
 import ThemeToggle from "../../../components/ThemeToggle";
+import EditProfileModal from "../../../components/EditProfileModal";
 import {
   LayoutDashboard,
   Video,
@@ -350,6 +351,11 @@ export default function DashboardLayout({ children }) {
           </div>
         </div>
       )}
+      <EditProfileModal
+        isOpen={isProfileOpen}
+        onClose={() => setIsProfileOpen(false)}
+        roleLabel="Teacher"
+      />
     </div>
   );
 }
