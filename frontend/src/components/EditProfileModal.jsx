@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { X, Camera, Loader2, Check } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { usersAPI } from "../api/usersAPI";
-import { uploadAPI } from "../api/uploadAPI";
+import axiosInstance from "../api/axiosInstance";
 
 export default function EditProfileModal({ isOpen, onClose, roleLabel = "User" }) {
   const { user, userId, updateUserProfile } = useAuth();
@@ -76,9 +76,14 @@ export default function EditProfileModal({ isOpen, onClose, roleLabel = "User" }
     try {
       let finalImageUrl = formData.profileImage;
       if (photoFile) {
-        const uploadRes = await uploadAPI.uploadThumbnail(photoFile);
-        if (uploadRes?.url) {
-          finalImageUrl = uploadRes.url;
+        const fd = new FormData();
+        fd.append("file", photoFile);
+        fd.append("type", "thumbnail");
+        const uploadRes = await axiosInstance.post("/upload/profile-image", fd, {
+          headers: { "Content-Type": "multipart/form-data" },
+        });
+        if (uploadRes?.data?.data?.url) {
+          finalImageUrl = uploadRes.data.data.url;
         }
       }
 

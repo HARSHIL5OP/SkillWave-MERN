@@ -7,6 +7,13 @@ import { authorizeRoles } from '../middleware/roleMiddleware.js';
 const router = express.Router();
 
 router.post(
+  '/profile-image',
+  protect,
+  upload.single('file'),
+  uploadFile
+);
+
+router.post(
   '/',
   protect,
   authorizeRoles('teacher', 'admin'),
