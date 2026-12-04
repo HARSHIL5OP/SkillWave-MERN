@@ -14,6 +14,7 @@ import {
   ChevronDown,
   LogOut,
   X,
+  GraduationCap,
 } from "lucide-react";
 import ChatBot from "../../chatbot/ChatBot";
 
@@ -29,6 +30,7 @@ const Admin = () => {
   const menuItems = [
     { path: "/admin", icon: LayoutDashboard, label: "Dashboard & Analytics" },
     { path: "/admin/users", icon: Users, label: "Users" },
+    { path: "/admin/teacher-requests", icon: GraduationCap, label: "Teacher Requests" },
     { path: "/admin/content", icon: BookOpen, label: "Content" },
     // { path: "/admin/settings", icon: Settings, label: "Settings" },
     { path: "/admin/support", icon: HelpCircle, label: "Support" },

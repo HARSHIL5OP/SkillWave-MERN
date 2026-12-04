@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Pencil, Trash2, UserPlus, Search, Filter, ChevronDown, ChevronUp, X } from 'lucide-react';
+import { Pencil, Trash2, UserPlus, Search, Filter, ChevronDown, ChevronUp, X, GraduationCap } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { usersAPI } from '../../../api/usersAPI';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -84,7 +84,6 @@ const UserManagement = () => {
           dateOfBirth: user.dateOfBirth,
           dateOfJoining: user.dateOfJoining,
           role: user.role,
-          designation: user.designation,
           profileImage: user.profileImage
         }
       }
@@ -154,13 +153,22 @@ const UserManagement = () => {
           <h1 className="text-2xl md:text-3xl font-bold text-gray-900">User Management</h1>
           <p className="text-gray-600 mt-1">Manage all users in your organization</p>
         </div>
-        <button 
-          className="flex items-center gap-2 px-4 py-2.5 bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-lg hover:from-blue-700 hover:to-indigo-700 transition-all shadow-md hover:shadow-lg"
-          onClick={() => navigate('/admin/users/add')}
-        >
-          <UserPlus className="h-5 w-5" />
-          <span className="whitespace-nowrap">Add New User</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            className="flex items-center gap-2 px-4 py-2.5 bg-white border border-indigo-200 text-indigo-700 rounded-lg hover:bg-indigo-50 transition-all shadow-sm"
+            onClick={() => navigate('/admin/teacher-requests')}
+          >
+            <GraduationCap className="h-5 w-5" />
+            <span className="whitespace-nowrap">Teacher Requests</span>
+          </button>
+          <button 
+            className="flex items-center gap-2 px-4 py-2.5 bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-lg hover:from-blue-700 hover:to-indigo-700 transition-all shadow-md hover:shadow-lg"
+            onClick={() => navigate('/admin/users/add')}
+          >
+            <UserPlus className="h-5 w-5" />
+            <span className="whitespace-nowrap">Add New User</span>
+          </button>
+        </div>
       </div>
 
       {/* Search and Filter Bar */}
@@ -402,7 +410,7 @@ const UserManagement = () => {
                         </div>
                         <div className="ml-4">
                           <div className="text-sm font-medium text-gray-900">{user.name}</div>
-                          <div className="text-xs text-gray-500">{user.designation || 'No designation'}</div>
+                          <div className="text-xs text-gray-500">{user.status || 'Active'}</div>
                         </div>
                       </div>
                     </td>

@@ -15,6 +15,7 @@ const formatUserPayload = (user) => ({
   dateOfBirth: user.dateOfBirth || '',
   dateOfJoining: user.dateOfJoining || '',
   designation: user.designation || '',
+  teacherRequest: user.teacherRequest || { status: 'none', reason: '', requestedAt: null, reviewedAt: null },
   preferences: user.preferences,
 });
 
@@ -85,12 +86,10 @@ export const register = async (req, res, next) => {
       return sendError(res, 400, 'User with that email already exists');
     }
 
-    // Role restrictions: only authenticated admins can create admin/teacher accounts
+    // Role restrictions: only authenticated admins can create admin/teacher accounts; public registration is always learner
     let assignedRole = role;
-    if (assignedRole === 'admin' || assignedRole === 'teacher') {
-      if (!req.user || req.user.role !== 'admin') {
-        assignedRole = 'learner';
-      }
+    if (!req.user || req.user.role !== 'admin') {
+      assignedRole = 'learner';
     }
 
     const user = await User.create({

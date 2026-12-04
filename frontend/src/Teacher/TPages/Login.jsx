@@ -196,13 +196,16 @@ export default function LoginPage() {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ delay: 1 }}
-              className="mt-6 text-center text-white/70 text-sm"
+              className="mt-6 text-center text-white/75 text-sm"
             >
-              {/* <a href="#" className="hover:text-white transition-colors duration-300 underline underline-offset-4 decoration-white/30 hover:decoration-white/60">
-                Forgot password?
-              </a> */}
-
-
+              Don&apos;t have an account?{" "}
+              <button
+                type="button"
+                onClick={() => navigate("/register")}
+                className="text-white font-semibold hover:underline underline-offset-4"
+              >
+                Register as Learner
+              </button>
             </motion.div>
           </div>
         </div>

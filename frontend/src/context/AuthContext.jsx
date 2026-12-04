@@ -100,6 +100,16 @@ export const AuthProvider = ({ children }) => {
     });
   };
 
+  const refreshUser = async () => {
+    const res = await authAPI.getMe();
+    if (res.data?.user) {
+      setUser(res.data.user);
+      localStorage.setItem('userData', JSON.stringify(res.data.user));
+      return res.data.user;
+    }
+    return null;
+  };
+
   const value = {
     user,
     token,
@@ -110,6 +120,7 @@ export const AuthProvider = ({ children }) => {
     register,
     logout,
     updateUserProfile,
+    refreshUser,
     setUserId: () => {}, // compatibility no-op
   };
 

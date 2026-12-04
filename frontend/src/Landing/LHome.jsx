@@ -65,6 +65,12 @@ function LHome() {
                 <span className="relative z-10">Explore Learning Materials</span>
                 <span className="absolute inset-0 bg-gradient-to-r from-yellow-500 to-yellow-600 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></span>
               </button>
+              <button 
+                className="bg-white text-blue-700 border-2 border-blue-200 hover:border-blue-400 hover:bg-blue-50 font-semibold py-4 px-8 rounded-xl shadow-sm hover:shadow-md transition-all duration-300 transform hover:-translate-y-1"
+                onClick={() => navigate("/register")}
+              >
+                Create Free Account
+              </button>
             </div>
           </div>
 
@@ -235,10 +241,16 @@ function LHome() {
           <div className="flex flex-col sm:flex-row justify-center gap-4">
             <button 
               className="relative overflow-hidden group bg-gradient-to-r from-yellow-400 to-yellow-500 text-blue-900 font-bold py-5 px-10 rounded-xl shadow-lg hover:shadow-xl transition-all duration-300 transform hover:-translate-y-1 hover:scale-105"
+              onClick={() => navigate("/register")}
+            >
+              <span className="relative z-10">Register Free</span>
+              <span className="absolute inset-0 bg-gradient-to-r from-yellow-500 to-yellow-600 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></span>
+            </button>
+            <button 
+              className="bg-white/10 hover:bg-white/20 text-white border border-white/30 font-semibold py-5 px-10 rounded-xl transition-all duration-300"
               onClick={handleGetStarted}
             >
-              <span className="relative z-10">Get Started</span>
-              <span className="absolute inset-0 bg-gradient-to-r from-yellow-500 to-yellow-600 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></span>
+              Sign In
             </button>
           </div>
         </div>

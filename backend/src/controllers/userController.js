@@ -1,6 +1,7 @@
 import User from '../models/User.js';
 import { sendSuccess, sendError } from '../utils/apiResponse.js';
 import { escapeRegex } from '../utils/escapeRegex.js';
+import { checkContentModeration } from '../utils/contentModeration.js';
 
 const canAccessUser = (reqUser, targetId) =>
   reqUser.role === 'admin' || reqUser._id.toString() === targetId.toString();
@@ -215,6 +216,137 @@ export const updatePreferences = async (req, res, next) => {
     await user.save();
 
     return sendSuccess(res, 200, 'Preferences updated successfully', user.preferences);
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Learner requests role switch to Teacher (requires Admin approval)
+// @route   POST /api/users/teacher-request
+// @access  Private (Learner)
+export const requestTeacherRole = async (req, res, next) => {
+  try {
+    if (req.user.role === 'teacher' || req.user.role === 'admin') {
+      return sendError(res, 400, `You already have ${req.user.role} access`);
+    }
+
+    const user = await User.findById(req.user._id).select('-password');
+    if (!user) {
+      return sendError(res, 404, 'User not found');
+    }
+
+    if (user.teacherRequest?.status === 'pending') {
+      return sendError(res, 400, 'Your request to switch to Teacher is already pending admin approval');
+    }
+
+    const reason = String(req.body?.reason || '').trim();
+    if (reason) {
+      const moderation = await checkContentModeration(reason);
+      if (moderation.isInappropriate) {
+        return sendError(res, 400, moderation.message);
+      }
+    }
+
+    user.teacherRequest = {
+      status: 'pending',
+      reason,
+      requestedAt: new Date(),
+      reviewedAt: null,
+    };
+
+    await user.save();
+
+    return sendSuccess(res, 200, 'Teacher access request submitted for admin approval', {
+      ...user.toObject(),
+      user_id: user._id,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Get all teacher role switch requests
+// @route   GET /api/users/teacher-requests
+// @access  Private/Admin
+export const getTeacherRequests = async (req, res, next) => {
+  try {
+    const statusFilter = req.query.status;
+    const query =
+      statusFilter && ['pending', 'approved', 'rejected'].includes(statusFilter)
+        ? { 'teacherRequest.status': statusFilter }
+        : { 'teacherRequest.status': { $in: ['pending', 'approved', 'rejected'] } };
+
+    const users = await User.find(query)
+      .select('-password')
+      .sort({ 'teacherRequest.requestedAt': -1, updatedAt: -1 });
+
+    // Sort pending requests to the top
+    const order = { pending: 0, approved: 1, rejected: 2 };
+    const formatted = users
+      .map((u) => ({
+        ...u.toObject(),
+        id: u._id,
+        user_id: u._id,
+      }))
+      .sort((a, b) => (order[a.teacherRequest?.status] ?? 3) - (order[b.teacherRequest?.status] ?? 3));
+
+    return sendSuccess(res, 200, 'Teacher requests retrieved successfully', formatted);
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Approve or reject a learner's teacher role switch request
+// @route   PATCH /api/users/:id/teacher-request
+// @access  Private/Admin
+export const reviewTeacherRequest = async (req, res, next) => {
+  try {
+    const rawAction = String(req.body?.action || req.body?.status || '').toLowerCase();
+    const isApprove = rawAction === 'approve' || rawAction === 'approved';
+    const isReject = rawAction === 'reject' || rawAction === 'rejected';
+
+    if (!isApprove && !isReject) {
+      return sendError(res, 400, 'Action must be approve or reject');
+    }
+
+    const user = await User.findById(req.params.id).select('-password');
+    if (!user) {
+      return sendError(res, 404, 'User not found');
+    }
+
+    if (user.role === 'admin') {
+      return sendError(res, 400, 'Cannot modify admin role via teacher requests');
+    }
+
+    if (isApprove) {
+      user.role = 'teacher';
+      user.teacherRequest = {
+        status: 'approved',
+        reason: user.teacherRequest?.reason || '',
+        requestedAt: user.teacherRequest?.requestedAt || new Date(),
+        reviewedAt: new Date(),
+      };
+    } else {
+      user.teacherRequest = {
+        status: 'rejected',
+        reason: user.teacherRequest?.reason || '',
+        requestedAt: user.teacherRequest?.requestedAt || new Date(),
+        reviewedAt: new Date(),
+      };
+    }
+
+    await user.save();
+
+    return sendSuccess(
+      res,
+      200,
+      isApprove ? 'User approved as Teacher' : 'Teacher request rejected',
+      {
+        ...user.toObject(),
+        id: user._id,
+        user_id: user._id,
+      }
+    );
   } catch (error) {
     next(error);
   }

@@ -68,13 +68,19 @@ function LHomeNav() {
             ))}
           </nav>
 
-          {/* Login Button - Desktop */}
+          {/* Login & Register Buttons - Desktop */}
           <div className="hidden md:flex items-center space-x-3">
             <button
               onClick={() => handleNavigation("/login")}
+              className="px-5 py-2 font-medium text-blue-600 border border-blue-200 bg-blue-50/70 rounded-full transition-all duration-300 hover:bg-blue-100 hover:border-blue-300"
+            >
+              Log In
+            </button>
+            <button
+              onClick={() => handleNavigation("/register")}
               className="relative px-6 py-2 font-medium text-white bg-gradient-to-r from-blue-500 to-indigo-600 rounded-full group overflow-hidden transition-all duration-300 hover:from-blue-600 hover:to-indigo-700 hover:shadow-lg"
             >
-              <span className="relative z-10">Log In</span>
+              <span className="relative z-10">Register</span>
               <span className="absolute inset-0 bg-gradient-to-r from-blue-600 to-indigo-700 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></span>
             </button>
           </div>
@@ -146,12 +152,20 @@ function LHomeNav() {
               {item.name}
             </button>
           ))}
-          <button
-            onClick={() => handleNavigation("/login")}
-            className="w-full mt-2 px-4 py-3 bg-gradient-to-r from-blue-500 to-indigo-600 text-white font-medium rounded-md shadow hover:from-blue-600 hover:to-indigo-700 transition-all duration-300"
-          >
-            Log In
-          </button>
+          <div className="grid grid-cols-2 gap-2 pt-2">
+            <button
+              onClick={() => handleNavigation("/login")}
+              className="w-full px-4 py-3 border border-blue-200 text-blue-600 bg-blue-50 font-medium rounded-md hover:bg-blue-100 transition-all duration-300"
+            >
+              Log In
+            </button>
+            <button
+              onClick={() => handleNavigation("/register")}
+              className="w-full px-4 py-3 bg-gradient-to-r from-blue-500 to-indigo-600 text-white font-medium rounded-md shadow hover:from-blue-600 hover:to-indigo-700 transition-all duration-300"
+            >
+              Register
+            </button>
+          </div>
         </div>
       </div>
     </header>

@@ -255,7 +255,7 @@ export default function DashboardLayout({ children }) {
     </div>
     <div className="relative">
       <img
-        src={user.profileImage}
+        src={user.profileImage || `https://api.dicebear.com/7.x/avatars/svg?seed=${encodeURIComponent(user.email || "teacher")}`}
         alt="Profile"
         className="w-8 h-8 sm:w-9 sm:h-9 md:w-10 md:h-10 rounded-full border-2 border-white shadow-sm object-cover transition-transform group-hover:scale-110"
       />
@@ -290,9 +290,9 @@ export default function DashboardLayout({ children }) {
             <div className="px-6 pb-8 -mt-16">
               <div className="flex justify-center">
                 <img
-                  src={user.profileImage}
+                  src={user.profileImage || `https://api.dicebear.com/7.x/avatars/svg?seed=${encodeURIComponent(user.email || "teacher")}`}
                   alt={user.name}
-                  className="w-32 h-32 rounded-full border-4 border-white shadow-lg"
+                  className="w-32 h-32 rounded-full border-4 border-white shadow-lg object-cover bg-white"
                 />
               </div>
 

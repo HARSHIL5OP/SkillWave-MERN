@@ -1,6 +1,8 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../../../context/AuthContext";
+import { usersAPI } from "../../../api/usersAPI";
+import { checkTextToxicity } from "../../../utils/toxicityFilter";
 import ThemeToggle from "../../../components/ThemeToggle";
 import {
   Video,
@@ -18,6 +20,11 @@ import {
   Home,
   Bookmark,
   HelpCircle,
+  GraduationCap,
+  Clock,
+  CheckCircle2,
+  XCircle,
+  RefreshCw,
 } from "lucide-react";
 import ChatBot from "../../../chatbot/ChatBot";
 
@@ -39,9 +46,83 @@ export default function DashboardLayout1({ children }) {
   const [chatBot, setChatBot] = useState(false);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [showLogoutModal, setShowLogoutModal] = useState(false);
-  const { user, logout } = useAuth();
+  const [teacherReason, setTeacherReason] = useState("");
+  const [requestSubmitting, setRequestSubmitting] = useState(false);
+  const [requestFeedback, setRequestFeedback] = useState({ type: "", message: "" });
+  const { user, logout, updateUserProfile, refreshUser } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+
+  const defaultAvatar = `https://api.dicebear.com/7.x/avatars/svg?seed=${encodeURIComponent(user?.email || "learner")}`;
+  const avatarSrc = user?.profileImage || defaultAvatar;
+  const teacherRequestStatus = user?.teacherRequest?.status || "none";
+
+  useEffect(() => {
+    if (isProfileOpen) {
+      refreshUser()
+        .then((freshUser) => {
+          if (freshUser?.role === "teacher") {
+            navigate("/teacher/dashboard", { replace: true });
+          }
+        })
+        .catch(() => {});
+    }
+  }, [isProfileOpen]);
+
+  const handleRequestTeacherSwitch = async () => {
+    setRequestFeedback({ type: "", message: "" });
+    setRequestSubmitting(true);
+    try {
+      if (teacherReason.trim()) {
+        const tox = await checkTextToxicity(teacherReason.trim());
+        if (tox.isToxic) {
+          setRequestFeedback({ type: "error", message: tox.message });
+          setRequestSubmitting(false);
+          return;
+        }
+      }
+      const updatedUser = await usersAPI.requestTeacherRole(teacherReason.trim());
+      updateUserProfile({ teacherRequest: updatedUser.teacherRequest });
+      setTeacherReason("");
+      setRequestFeedback({
+        type: "success",
+        message: "Request sent to Admin! Once approved, your Teacher dashboard will unlock.",
+      });
+    } catch (err) {
+      setRequestFeedback({
+        type: "error",
+        message: err.response?.data?.message || err.message || "Failed to submit request.",
+      });
+    } finally {
+      setRequestSubmitting(false);
+    }
+  };
+
+  const handleCheckApprovalStatus = async () => {
+    setRequestFeedback({ type: "", message: "" });
+    try {
+      const freshUser = await refreshUser();
+      if (freshUser?.role === "teacher") {
+        setIsProfileOpen(false);
+        navigate("/teacher/dashboard", { replace: true });
+      } else if (freshUser?.teacherRequest?.status === "rejected") {
+        setRequestFeedback({
+          type: "error",
+          message: "Your request was declined by Admin. You can submit a new request.",
+        });
+      } else {
+        setRequestFeedback({
+          type: "info",
+          message: "Still awaiting Admin approval.",
+        });
+      }
+    } catch (err) {
+      setRequestFeedback({
+        type: "error",
+        message: "Could not refresh status right now.",
+      });
+    }
+  };
 
   const handleLogout = async () => {
     try {
@@ -203,9 +284,9 @@ export default function DashboardLayout1({ children }) {
             <div className="absolute bottom-0 left-0 right-0 p-4 border-t border-gray-200">
               <div className="flex items-center gap-4 p-4">
                 <img
-                  src={user?.profileImage}
+                  src={avatarSrc}
                   alt="Profile"
-                  className="w-10 h-10 rounded-full"
+                  className="w-10 h-10 rounded-full object-cover"
                 />
                 <div>
                   <p className="font-medium">{user?.name}</p>
@@ -261,9 +342,9 @@ export default function DashboardLayout1({ children }) {
     </div>
     <div className="relative">
       <img
-        src={user?.profileImage}
+        src={avatarSrc}
         alt="Profile"
-        className="w-10 h-10 rounded-full border-2 border-white shadow-sm"
+        className="w-10 h-10 rounded-full border-2 border-white shadow-sm object-cover"
       />
       <div className="absolute bottom-0 right-0 w-3 h-3 bg-green-500 rounded-full border-2 border-white"></div>
     </div>
@@ -295,22 +376,21 @@ export default function DashboardLayout1({ children }) {
             <div className="px-6 pb-8 -mt-16">
               <div className="flex justify-center">
                 <img
-                  src={user?.profileImage}
+                  src={avatarSrc}
                   alt={user?.name}
-                  className="w-32 h-32 rounded-full border-4 border-white shadow-lg"
+                  className="w-32 h-32 rounded-full border-4 border-white shadow-lg object-cover bg-white"
                 />
               </div>
               
               <div className="text-center mt-6">
                 <h2 className="text-2xl font-bold text-gray-800">{user?.name}</h2>
                 <p className="text-gray-500 mt-1">{user?.email}</p>
-                
-                <div className="mt-6 grid grid-cols-3 gap-4 text-center">
-                  
-                </div>
+                <span className="inline-block mt-2 px-3 py-0.5 rounded-full text-xs font-semibold bg-blue-100 text-blue-700 capitalize">
+                  {user?.role || "learner"}
+                </span>
                 
                 {user?.preferences?.wantToLearn?.length > 0 && (
-                  <div className="mt-6">
+                  <div className="mt-5">
                     <h3 className="text-sm font-medium text-gray-500 mb-2">Learning Interests</h3>
                     <div className="flex flex-wrap gap-2 justify-center">
                       {user.preferences.wantToLearn.map((topic) => (
@@ -324,6 +404,73 @@ export default function DashboardLayout1({ children }) {
                     </div>
                   </div>
                 )}
+
+                {/* Switch as Teacher Request Section */}
+                <div className="mt-6 pt-5 border-t border-gray-200 text-left">
+                  <div className="flex items-center gap-2 mb-2">
+                    <GraduationCap className="h-5 w-5 text-indigo-600" />
+                    <h3 className="text-sm font-semibold text-gray-800">Teach on SkillWave</h3>
+                  </div>
+
+                  {requestFeedback.message && (
+                    <div
+                      className={`mb-3 p-2.5 rounded-lg text-xs border ${
+                        requestFeedback.type === "error"
+                          ? "bg-red-50 border-red-200 text-red-700"
+                          : requestFeedback.type === "success"
+                          ? "bg-green-50 border-green-200 text-green-700"
+                          : "bg-blue-50 border-blue-200 text-blue-700"
+                      }`}
+                    >
+                      {requestFeedback.message}
+                    </div>
+                  )}
+
+                  {teacherRequestStatus === "pending" ? (
+                    <div className="bg-amber-50 border border-amber-200 rounded-xl p-3.5 space-y-2.5">
+                      <div className="flex items-center gap-2 text-amber-800 text-xs font-semibold">
+                        <Clock className="h-4 w-4 flex-shrink-0" />
+                        <span>Teacher Request Pending Admin Approval</span>
+                      </div>
+                      <p className="text-xs text-amber-700">
+                        Once an Admin approves your request, you will automatically switch to the Teacher Dashboard where you can upload videos, challenges, and events.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={handleCheckApprovalStatus}
+                        className="w-full flex items-center justify-center gap-1.5 py-2 px-3 bg-white border border-amber-300 text-amber-800 rounded-lg text-xs font-medium hover:bg-amber-100 transition-colors"
+                      >
+                        <RefreshCw className="h-3.5 w-3.5" />
+                        Check Approval Status
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="space-y-2.5">
+                      {teacherRequestStatus === "rejected" && (
+                        <div className="flex items-center gap-1.5 text-xs text-red-600 font-medium">
+                          <XCircle className="h-4 w-4 flex-shrink-0" />
+                          <span>Previous request was declined. You can re-apply below.</span>
+                        </div>
+                      )}
+                      <textarea
+                        rows={2}
+                        value={teacherReason}
+                        onChange={(e) => setTeacherReason(e.target.value)}
+                        placeholder="Optional: Tell Admin what subjects you want to teach..."
+                        className="w-full px-3 py-2 text-xs border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-400 text-gray-800"
+                      />
+                      <button
+                        type="button"
+                        disabled={requestSubmitting}
+                        onClick={handleRequestTeacherSwitch}
+                        className="w-full py-2.5 px-4 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white text-sm font-medium rounded-xl shadow-sm transition-all disabled:opacity-60 flex items-center justify-center gap-2"
+                      >
+                        <GraduationCap className="h-4 w-4" />
+                        {requestSubmitting ? "Submitting Request..." : "Switch as Teacher"}
+                      </button>
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
           </div>

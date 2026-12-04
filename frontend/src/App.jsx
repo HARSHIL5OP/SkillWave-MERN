@@ -17,6 +17,7 @@ import Admin from "./Admin/admin/Admin";
 
 const LAbout = lazy(() => import("./Landing/LAbout"));
 const LContact = lazy(() => import("./Landing/LContact"));
+const RegisterPage = lazy(() => import("./Landing/Register"));
 const LoginPage = lazy(() => import("./Teacher/TPages/Login"));
 
 const Dashboard = lazy(() => import("./Teacher/TPages/Dashboard"));
@@ -44,6 +45,7 @@ const Analytics = lazy(() => import("./Admin/admin/components/Analytics"));
 const Support = lazy(() => import("./Admin/admin/components/Support"));
 const Profile = lazy(() => import("./Admin/admin/components/Profile"));
 const UserManagement = lazy(() => import("./Admin/admin/components/UserManagement"));
+const TeacherRequests = lazy(() => import("./Admin/admin/components/TeacherRequests"));
 const AddUserForm = lazy(() =>
   import("./Admin/components/users/AddUserForm").then((m) => ({
     default: m.AddUserForm,
@@ -92,7 +94,18 @@ const AppRoutes = () => {
       />
       <Route path="/home/about" element={<LAbout />} />
       <Route path="/home/contact" element={<LContact />} />
-      <Route path="/login" element={<LoginPage />} />
+      <Route
+        path="/login"
+        element={
+          isAuthenticated ? <Navigate to={getRoleRedirect()} replace /> : <LoginPage />
+        }
+      />
+      <Route
+        path="/register"
+        element={
+          isAuthenticated ? <Navigate to={getRoleRedirect()} replace /> : <RegisterPage />
+        }
+      />
 
       {/* Teacher Protected Routes */}
       <Route
@@ -143,6 +156,7 @@ const AppRoutes = () => {
         <Route path="/admin/dashboard" element={<AdminDashboard />} />
         <Route path="/admin/users" element={<UserManagement />} />
         <Route path="/admin/users/add" element={<AddUserForm />} />
+        <Route path="/admin/teacher-requests" element={<TeacherRequests />} />
         <Route path="/admin/content" element={<ContentManagement />} />
         <Route path="/admin/settings" element={<Settings />} />
         <Route path="/admin/analytics" element={<Analytics />} />

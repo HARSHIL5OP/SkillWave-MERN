@@ -66,6 +66,26 @@ const userSchema = new mongoose.Schema(
       type: String,
       default: '',
     },
+    teacherRequest: {
+      status: {
+        type: String,
+        enum: ['none', 'pending', 'approved', 'rejected'],
+        default: 'none',
+      },
+      reason: {
+        type: String,
+        default: '',
+        maxlength: [500, 'Reason cannot exceed 500 characters'],
+      },
+      requestedAt: {
+        type: Date,
+        default: null,
+      },
+      reviewedAt: {
+        type: Date,
+        default: null,
+      },
+    },
     status: {
       type: String,
       enum: ['Active', 'Suspended', 'Inactive'],

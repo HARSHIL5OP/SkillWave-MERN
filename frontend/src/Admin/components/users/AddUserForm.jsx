@@ -1,20 +1,11 @@
 import React, { useState, useEffect } from 'react';
-import { Calendar, Upload, X, Eye, EyeOff, User, Mail, Phone, Home, Cake, Briefcase, Award } from 'lucide-react';
+import { Calendar, Upload, X, Eye, EyeOff, User, Mail, Phone, Home, Cake, Briefcase } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { authAPI } from '../../../api/authAPI';
 import { usersAPI } from '../../../api/usersAPI';
 import { uploadThumbnailToCloudinary } from '../../../Teacher/TUploads/Cloudinary';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-
-const commonDesignations = [
-  'Senior Trainer',
-  'Junior Trainer',
-  'Lead Instructor',
-  'Assistant Instructor',
-  'Subject Matter Expert',
-  'Course Coordinator',
-];
 
 export function AddUserForm({ onClose }) {
   const location = useLocation();
@@ -30,7 +21,6 @@ export function AddUserForm({ onClose }) {
     dateOfBirth: '',
     dateOfJoining: '',
     role: 'teacher',
-    designation: '',
     profileImage: null,
   });
   const [errors, setErrors] = useState({});
@@ -54,7 +44,6 @@ export function AddUserForm({ onClose }) {
         dateOfBirth: location.state.userData.dateOfBirth || '',
         dateOfJoining: location.state.userData.dateOfJoining || '',
         role: location.state.userData.role || 'teacher',
-        designation: location.state.userData.designation || '',
         profileImage: null,
       });
       if (location.state.userData.profileImage) {
@@ -98,9 +87,6 @@ export function AddUserForm({ onClose }) {
         break;
       case 'dateOfJoining':
         if (!value) error = 'Date of joining is required';
-        break;
-      case 'designation':
-        if (!value.trim()) error = 'Designation is required';
         break;
       case 'profileImage':
         if (!isEditMode && !value && !imagePreview) error = 'Profile image is required';
@@ -169,7 +155,6 @@ export function AddUserForm({ onClose }) {
           dateOfBirth: formData.dateOfBirth,
           dateOfJoining: formData.dateOfJoining,
           role: formData.role,
-          designation: formData.designation,
           profileImage: profileImageUrl,
         };
         if (formData.password && formData.password.trim() !== '') {
@@ -187,7 +172,6 @@ export function AddUserForm({ onClose }) {
           dateOfBirth: formData.dateOfBirth,
           dateOfJoining: formData.dateOfJoining,
           role: formData.role || 'teacher',
-          designation: formData.designation,
           profileImage: profileImageUrl || null,
         });
       }
@@ -203,7 +187,6 @@ export function AddUserForm({ onClose }) {
           dateOfBirth: '',
           dateOfJoining: '',
           role: 'teacher',
-          designation: '',
           profileImage: null,
         });
         setImagePreview(null);
@@ -554,34 +537,6 @@ export function AddUserForm({ onClose }) {
                       <Calendar className="absolute left-3 top-2.5 h-5 w-5 text-gray-400" />
                       {errors.dateOfJoining && touchedFields.dateOfJoining && (
                         <p className="text-red-500 text-xs mt-1">{errors.dateOfJoining}</p>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Designation with Autocomplete */}
-                  <div className="space-y-1">
-                    <label className="block text-sm font-medium text-gray-700 flex items-center">
-                      <Award className="h-4 w-4 mr-2 text-gray-500" />
-                      Designation <span className="text-red-500 ml-1">*</span>
-                    </label>
-                    <div className="relative">
-                      <input
-                        type="text"
-                        // list="designations"
-                        value={formData.designation}
-                        onChange={(e) => handleTextChange(e, 'designation')}
-                        onFocus={() => setActiveField('designation')}
-                        onBlur={() => handleBlur('designation')}
-                        className={`w-full bg-gray-50 border ${errors.designation && touchedFields.designation ? 'border-red-400' : activeField === 'designation' ? 'border-blue-400 ring-2 ring-blue-100' : 'border-gray-300'} rounded-lg px-4 py-2.5 pl-10 focus:outline-none transition-all`}
-                        placeholder="Select or type designation"
-                      />
-                      <datalist id="designations">
-                        {commonDesignations.map((designation) => (
-                          <option key={designation} value={designation} />
-                        ))}
-                      </datalist>
-                      {errors.designation && touchedFields.designation && (
-                        <p className="text-red-500 text-xs mt-1">{errors.designation}</p>
                       )}
                     </div>
                   </div>
