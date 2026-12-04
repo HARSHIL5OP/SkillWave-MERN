@@ -1038,7 +1038,7 @@ export default function VideoPlayerPage() {
             <div className="flex items-center justify-between mb-6">
               <h2 className="text-l font-semibold text-gray-900 flex items-center gap-2">
                 <MessageSquare className="h-5 w-5 text-purple-600" />
-                Comments ({videoData?.comments_count || 0})
+                Comments ({comments.length})
               </h2>
               <button
                 onClick={toggleComments}
