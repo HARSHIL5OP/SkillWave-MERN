@@ -357,16 +357,18 @@ export default function EventsPage() {
             >
               All Events
             </button>
-            <button
-              onClick={() => setActiveTab("my")}
-              className={`px-4 py-2 text-sm font-medium rounded-md ${
-                activeTab === "my"
-                  ? "bg-blue-600 text-white"
-                  : "text-gray-700 hover:bg-gray-100"
-              }`}
-            >
-              My Events
-            </button>
+            {role !== "learner" && (
+              <button
+                onClick={() => setActiveTab("my")}
+                className={`px-4 py-2 text-sm font-medium rounded-md ${
+                  activeTab === "my"
+                    ? "bg-blue-600 text-white"
+                    : "text-gray-700 hover:bg-gray-100"
+                }`}
+              >
+                My Events
+              </button>
+            )}
           </div>
         </div>
 

@@ -8,8 +8,12 @@ const DEFAULT_GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
 const OPENROUTER_ENDPOINT = 'https://openrouter.ai/api/v1/chat/completions';
 const DEFAULT_OPENROUTER_MODEL = process.env.OPENROUTER_MODEL || 'deepseek/deepseek-r1:free';
 
+const GROQ_ENDPOINT = 'https://api.groq.com/openai/v1/chat/completions';
+const DEFAULT_GROQ_MODEL = process.env.GROQ_MODEL || 'qwen/qwen3.8-27b';
+
 const getGeminiApiKey = () => process.env.GEMINI_API_KEY || '';
 const getOpenRouterApiKey = () => process.env.OPENROUTER_API_KEY || '';
+const getGroqApiKey = () => process.env.GROQ_API_KEY || '';
 
 export const callGemini = async (
   messages,
@@ -108,13 +112,47 @@ export const callOpenRouter = async (messages, model = DEFAULT_OPENROUTER_MODEL,
   return data.choices?.[0]?.message?.content || '';
 };
 
+export const callGroq = async (messages, model = DEFAULT_GROQ_MODEL, temperature = 0.7) => {
+  const apiKey = getGroqApiKey();
+  if (!apiKey) {
+    throw new Error('GROQ_API_KEY is not configured');
+  }
+  const response = await fetch(GROQ_ENDPOINT, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${apiKey}`,
+    },
+    body: JSON.stringify({
+      model,
+      messages,
+      temperature,
+    }),
+  });
+
+  if (!response.ok) {
+    const errText = await response.text();
+    throw new Error(`Groq API error (${response.status}): ${errText}`);
+  }
+
+  const data = await response.json();
+  return data.choices?.[0]?.message?.content || '';
+};
+
 const callAI = async (messages, options = {}) => {
   if (getGeminiApiKey()) {
     try {
       return await callGemini(messages, options);
     } catch (err) {
-      console.error('[AIService] Gemini call failed:', err.message);
-      throw err;
+      console.warn('[AIService] Gemini call failed, trying Groq fallback:', err.message);
+    }
+  }
+  if (getGroqApiKey()) {
+    try {
+      return await callGroq(messages, DEFAULT_GROQ_MODEL, options.temperature ?? 0.7);
+    } catch (err) {
+      console.warn('[AIService] Groq fallback failed:', err.message);
+      if (!getOpenRouterApiKey()) throw err;
     }
   }
   return await callOpenRouter(messages, DEFAULT_OPENROUTER_MODEL, options.temperature ?? 0.7);

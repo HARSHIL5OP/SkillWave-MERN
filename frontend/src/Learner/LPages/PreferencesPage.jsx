@@ -124,23 +124,23 @@ export default function PreferencesPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-900 text-white p-6">
+    <div className="min-h-screen bg-gray-50 dark:bg-slate-900 text-gray-900 dark:text-white p-6 transition-colors">
       <div className="max-w-4xl mx-auto space-y-8">
         <div>
-          <h1 className="text-3xl font-bold bg-gradient-to-r from-purple-400 to-indigo-400 bg-clip-text text-transparent">
+          <h1 className="text-3xl font-bold bg-gradient-to-r from-purple-600 to-indigo-600 dark:from-purple-400 dark:to-indigo-400 bg-clip-text text-transparent">
             Learning Preferences
           </h1>
-          <p className="text-gray-400 mt-2">
+          <p className="text-gray-600 dark:text-gray-400 mt-2">
             Customize your learning journey and get personalized recommendations
           </p>
         </div>
 
-        <Card className="bg-gray-800/50 border-gray-700/50 backdrop-blur-xl p-8 rounded-2xl shadow-xl">
+        <Card className="bg-white dark:bg-slate-800/80 border border-gray-200 dark:border-slate-700/50 p-8 rounded-2xl shadow-md dark:shadow-xl">
           <form onSubmit={handleSubmit} className="space-y-6">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {/* Category Selection */}
               <div className="space-y-2">
-                <label className="text-sm font-medium text-gray-200">
+                <label className="text-sm font-medium text-gray-700 dark:text-gray-200">
                   Primary Learning Track
                 </label>
                 <Select
@@ -153,15 +153,15 @@ export default function PreferencesPage() {
                     }))
                   }
                 >
-                  <SelectTrigger className="bg-gray-700/50 border-gray-600 text-white rounded-xl">
+                  <SelectTrigger className="bg-white dark:bg-slate-900 border-gray-300 dark:border-slate-600 text-gray-900 dark:text-white rounded-xl">
                     <SelectValue placeholder="Select a category" />
                   </SelectTrigger>
-                  <SelectContent className="bg-gray-800 border-gray-700 text-white">
+                  <SelectContent className="bg-white dark:bg-slate-800 border-gray-200 dark:border-slate-700 text-gray-900 dark:text-white">
                     {categoriesList.map((category) => (
                       <SelectItem
                         key={category._id || category.name}
                         value={category.name}
-                        className="hover:bg-gray-700 focus:bg-gray-700 cursor-pointer"
+                        className="hover:bg-gray-100 dark:hover:bg-slate-700 focus:bg-gray-100 dark:focus:bg-slate-700 cursor-pointer"
                       >
                         {category.name}
                       </SelectItem>
@@ -172,7 +172,7 @@ export default function PreferencesPage() {
 
               {/* Subcategory Selection */}
               <div className="space-y-2">
-                <label className="text-sm font-medium text-gray-200">
+                <label className="text-sm font-medium text-gray-700 dark:text-gray-200">
                   Specialization Focus
                 </label>
                 <Select
@@ -182,15 +182,15 @@ export default function PreferencesPage() {
                   }
                   disabled={!formData.category}
                 >
-                  <SelectTrigger className="bg-gray-700/50 border-gray-600 text-white rounded-xl disabled:opacity-50">
+                  <SelectTrigger className="bg-white dark:bg-slate-900 border-gray-300 dark:border-slate-600 text-gray-900 dark:text-white rounded-xl disabled:opacity-50">
                     <SelectValue placeholder="Select specialization" />
                   </SelectTrigger>
-                  <SelectContent className="bg-gray-800 border-gray-700 text-white">
+                  <SelectContent className="bg-white dark:bg-slate-800 border-gray-200 dark:border-slate-700 text-gray-900 dark:text-white">
                     {subcategories.map((sub) => (
                       <SelectItem
                         key={sub.id || sub.name}
                         value={sub.name}
-                        className="hover:bg-gray-700 focus:bg-gray-700 cursor-pointer"
+                        className="hover:bg-gray-100 dark:hover:bg-slate-700 focus:bg-gray-100 dark:focus:bg-slate-700 cursor-pointer"
                       >
                         {sub.name}
                       </SelectItem>
@@ -202,7 +202,7 @@ export default function PreferencesPage() {
 
             {/* Current Skills */}
             <div className="space-y-2">
-              <label className="text-sm font-medium text-gray-200">
+              <label className="text-sm font-medium text-gray-700 dark:text-gray-200">
                 Current Skills (comma-separated)
               </label>
               <input
@@ -215,13 +215,13 @@ export default function PreferencesPage() {
                   }))
                 }
                 placeholder="e.g., JavaScript, HTML, CSS, Git"
-                className="w-full px-4 py-3 bg-gray-700/50 border border-gray-600 rounded-xl text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-purple-500"
+                className="w-full px-4 py-3 bg-white dark:bg-slate-900 border border-gray-300 dark:border-slate-600 rounded-xl text-gray-900 dark:text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-purple-500"
               />
             </div>
 
             {/* Desired Skills */}
             <div className="space-y-2">
-              <label className="text-sm font-medium text-gray-200">
+              <label className="text-sm font-medium text-gray-700 dark:text-gray-200">
                 Skills You Want to Master (comma-separated)
               </label>
               <input
@@ -234,13 +234,13 @@ export default function PreferencesPage() {
                   }))
                 }
                 placeholder="e.g., React, Node.js, MongoDB, Docker"
-                className="w-full px-4 py-3 bg-gray-700/50 border border-gray-600 rounded-xl text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-purple-500"
+                className="w-full px-4 py-3 bg-white dark:bg-slate-900 border border-gray-300 dark:border-slate-600 rounded-xl text-gray-900 dark:text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-purple-500"
               />
             </div>
 
             {/* Future Goals */}
             <div className="space-y-2">
-              <label className="text-sm font-medium text-gray-200">
+              <label className="text-sm font-medium text-gray-700 dark:text-gray-200">
                 Career Goals & Vision
               </label>
               <textarea
@@ -253,7 +253,7 @@ export default function PreferencesPage() {
                   }))
                 }
                 placeholder="Describe your target career role, dream projects, or learning milestones..."
-                className="w-full px-4 py-3 bg-gray-700/50 border border-gray-600 rounded-xl text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-purple-500"
+                className="w-full px-4 py-3 bg-white dark:bg-slate-900 border border-gray-300 dark:border-slate-600 rounded-xl text-gray-900 dark:text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-purple-500"
               />
             </div>
 
