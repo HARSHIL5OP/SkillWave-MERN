@@ -1,10 +1,4 @@
-import axios from "axios";
-import { LANGUAGE_VERSIONS } from "./constants.js";
-
-const PISTON_URL = (typeof import.meta !== "undefined" && import.meta.env?.VITE_PISTON_API_URL) || "https://emkc.org/api/v2/piston";
-const API = axios.create({
-  baseURL: PISTON_URL,
-});
+import axiosInstance from "./api/axiosInstance";
 
 export const executeCode = async (language, sourceCode) => {
   // Sandboxed Web Worker execution for JavaScript (isolated from window/localStorage, with 3s timeout)
@@ -60,32 +54,24 @@ export const executeCode = async (language, sourceCode) => {
     });
   }
 
-  // Piston API for multi-language execution (Python, C++, Java, etc.)
+  // Backend compiler proxy (/api/code/execute -> Wandbox with Judge0 CE fallback)
   try {
-    const response = await API.post("/execute", {
-      language: language,
-      version: LANGUAGE_VERSIONS[language] || "*",
-      files: [
-        {
-          content: sourceCode,
-        },
-      ],
+    const response = await axiosInstance.post("/code/execute", {
+      language,
+      code: sourceCode,
     });
 
-    if (response.data?.run) {
-      return response.data;
+    const data = response.data?.data;
+    if (data?.run) {
+      return data;
     }
 
-    if (response.data?.message) {
-      return {
-        run: {
-          output: `[Piston Engine Notice]: ${response.data.message}`,
-          stderr: response.data.message,
-        },
-      };
-    }
-
-    return response.data;
+    return {
+      run: {
+        output: "No output received from execution engine.",
+        stderr: "",
+      },
+    };
   } catch (error) {
     const errMsg = error.response?.data?.message || error.message || "Execution service unavailable";
     return {
