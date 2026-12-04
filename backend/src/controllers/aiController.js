@@ -1,5 +1,6 @@
 import { summarizeContent, generateRoadmapAI, chatWithAI } from '../services/aiService.js';
 import { sendSuccess, sendError } from '../utils/apiResponse.js';
+import { checkContentModeration } from '../utils/contentModeration.js';
 
 // @desc    AI Topic Summarization & Explanation
 // @route   POST /api/ai/summarize
@@ -11,9 +12,17 @@ export const summarize = async (req, res, next) => {
       return sendError(res, 400, 'Topic is required');
     }
 
+    const moderation = checkContentModeration(topic);
+    if (moderation.isInappropriate) {
+      return sendError(res, 400, moderation.message);
+    }
+
     const content = await summarizeContent({ topic, mode, language, focus });
     return sendSuccess(res, 200, 'Summarization generated', { content });
   } catch (error) {
+    if (error.statusCode === 400) {
+      return sendError(res, 400, error.message);
+    }
     next(error);
   }
 };
@@ -29,9 +38,17 @@ export const generateRoadmap = async (req, res, next) => {
       return sendError(res, 400, 'Topic is required');
     }
 
+    const moderation = checkContentModeration(topic);
+    if (moderation.isInappropriate) {
+      return sendError(res, 400, moderation.message);
+    }
+
     const roadmapData = await generateRoadmapAI(topic, duration);
     return sendSuccess(res, 200, 'Roadmap generated successfully', roadmapData);
   } catch (error) {
+    if (error.statusCode === 400) {
+      return sendError(res, 400, error.message);
+    }
     next(error);
   }
 };
@@ -50,9 +67,20 @@ export const chat = async (req, res, next) => {
       return sendError(res, 400, 'Messages array or message string is required');
     }
 
+    const userTexts = messages
+      .filter((m) => m.sender === 'user' || m.role === 'user')
+      .map((m) => m.text || m.content || '');
+    const moderation = checkContentModeration(userTexts);
+    if (moderation.isInappropriate) {
+      return sendError(res, 400, moderation.message);
+    }
+
     const reply = await chatWithAI(messages);
     return sendSuccess(res, 200, 'Response received', { reply });
   } catch (error) {
+    if (error.statusCode === 400) {
+      return sendError(res, 400, error.message);
+    }
     next(error);
   }
 };

@@ -1,6 +1,7 @@
 import Event from '../models/Event.js';
 import { validateEventInput } from '../validators/eventValidator.js';
 import { sendSuccess, sendError } from '../utils/apiResponse.js';
+import { checkContentModeration } from '../utils/contentModeration.js';
 import { escapeRegex } from '../utils/escapeRegex.js';
 
 // @desc    Get all events
@@ -93,6 +94,11 @@ export const createEvent = async (req, res, next) => {
     const location = req.body.location || 'Online';
     const eventType = req.body.eventType || req.body.event_type || 'Workshop';
 
+    const moderation = checkContentModeration([title, description, location]);
+    if (moderation.isInappropriate) {
+      return sendError(res, 400, moderation.message);
+    }
+
     const event = await Event.create({
       title,
       description,
@@ -167,6 +173,11 @@ export const updateEvent = async (req, res, next) => {
     if (location) event.location = location;
     if (eventType || event_type) event.eventType = eventType || event_type;
     if (status) event.status = status;
+
+    const moderation = checkContentModeration([event.title, event.description, event.location]);
+    if (moderation.isInappropriate) {
+      return sendError(res, 400, moderation.message);
+    }
 
     await event.save();
 

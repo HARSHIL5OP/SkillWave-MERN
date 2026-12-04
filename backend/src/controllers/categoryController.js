@@ -1,5 +1,6 @@
 import Category from '../models/Category.js';
 import { sendSuccess, sendError } from '../utils/apiResponse.js';
+import { checkContentModeration } from '../utils/contentModeration.js';
 
 // @desc    Get all categories with subcategories and topics
 // @route   GET /api/categories
@@ -21,6 +22,11 @@ export const createCategory = async (req, res, next) => {
     const { name, subcategories = [] } = req.body;
     if (!name || name.trim() === '') {
       return sendError(res, 400, 'Category name is required');
+    }
+
+    const moderation = checkContentModeration(name);
+    if (moderation.isInappropriate) {
+      return sendError(res, 400, moderation.message);
     }
 
     const exists = await Category.findOne({ name: name.trim() });
@@ -47,6 +53,11 @@ export const addSubcategory = async (req, res, next) => {
     const { name, topics = [] } = req.body;
     if (!name || name.trim() === '') {
       return sendError(res, 400, 'Subcategory name is required');
+    }
+
+    const moderation = checkContentModeration([name, ...topics]);
+    if (moderation.isInappropriate) {
+      return sendError(res, 400, moderation.message);
     }
 
     const category = await Category.findById(req.params.id);
@@ -78,6 +89,11 @@ export const addTopic = async (req, res, next) => {
     const { topic } = req.body;
     if (!topic || topic.trim() === '') {
       return sendError(res, 400, 'Topic is required');
+    }
+
+    const moderation = checkContentModeration(topic);
+    if (moderation.isInappropriate) {
+      return sendError(res, 400, moderation.message);
     }
 
     const category = await Category.findById(req.params.id);

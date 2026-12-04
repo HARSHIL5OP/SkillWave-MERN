@@ -8,6 +8,7 @@ import {
   uploadThumbnailToCloudinary,
   uploadPDFToCloudinary,
 } from "../TUploads/Cloudinary";
+import { preloadToxicityModel, checkTextToxicity } from "../../utils/toxicityFilter";
 
 const eventTypes = [
   "Webinar",
@@ -39,6 +40,10 @@ export default function HostEvent({ isAdminEdit = false }) {
     thumbnailURL: null,
     pdfURL: null,
   });
+
+  useEffect(() => {
+    preloadToxicityModel();
+  }, []);
 
   useEffect(() => {
     if (!formData.thumbnailURL) {
@@ -135,6 +140,17 @@ export default function HostEvent({ isAdminEdit = false }) {
 
     setIsLoading(true);
     try {
+      const toxicityCheck = await checkTextToxicity([
+        formData.title,
+        formData.description,
+        formData.location,
+      ]);
+      if (toxicityCheck.isToxic) {
+        setErrors((prev) => ({ ...prev, submit: toxicityCheck.message }));
+        setIsLoading(false);
+        return;
+      }
+
       const userData = localStorage.getItem("userData");
       if (!userData) throw new Error("User data not found in localStorage");
 
@@ -183,6 +199,10 @@ export default function HostEvent({ isAdminEdit = false }) {
       navigate(isAdminEdit ? "/admin/content" : "/teacher/events");
     } catch (error) {
       console.error("Error saving event: ", error);
+      setErrors((prev) => ({
+        ...prev,
+        submit: error.response?.data?.message || error.message || "Failed to save event",
+      }));
     } finally {
       setIsLoading(false);
     }
@@ -201,6 +221,11 @@ export default function HostEvent({ isAdminEdit = false }) {
         <h1 className="text-2xl font-bold mb-6">
           {propEditData ? "Edit Event" : "Host a New Event"}
         </h1>
+        {errors.submit && (
+          <div className="mb-6 p-4 bg-red-50 border border-red-200 text-red-700 rounded-xl text-sm">
+            {errors.submit}
+          </div>
+        )}
         <form onSubmit={handleSubmit} className="space-y-6">
           {/* Event Name */}
           <div>

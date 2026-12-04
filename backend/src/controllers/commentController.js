@@ -1,6 +1,7 @@
 import Comment from '../models/Comment.js';
 import Video from '../models/Video.js';
 import { sendSuccess, sendError } from '../utils/apiResponse.js';
+import { checkContentModeration } from '../utils/contentModeration.js';
 
 // @desc    Get all comments for a video
 // @route   GET /api/videos/:id/comments
@@ -33,6 +34,11 @@ export const addComment = async (req, res, next) => {
     const commentText = req.body.comment || req.body.text;
     if (!commentText || commentText.trim() === '') {
       return sendError(res, 400, 'Comment text is required');
+    }
+
+    const moderation = checkContentModeration(commentText);
+    if (moderation.isInappropriate) {
+      return sendError(res, 400, moderation.message);
     }
 
     const video = await Video.findById(req.params.id);
@@ -69,6 +75,11 @@ export const addReply = async (req, res, next) => {
     const replyText = req.body.reply || req.body.text;
     if (!replyText || replyText.trim() === '') {
       return sendError(res, 400, 'Reply text is required');
+    }
+
+    const moderation = checkContentModeration(replyText);
+    if (moderation.isInappropriate) {
+      return sendError(res, 400, moderation.message);
     }
 
     const commentDoc = await Comment.findOne({

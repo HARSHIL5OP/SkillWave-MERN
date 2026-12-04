@@ -6,15 +6,43 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useMediaQuery } from 'react-responsive';
 import { roadmapsAPI } from '../../api/roadmapsAPI';
 import { aiAPI } from '../../api/aiAPI';
+import { preloadToxicityModel, checkTextToxicity } from '../../utils/toxicityFilter';
 
-// Dynamic import for jsPDF
-let jsPDF;
-if (typeof window !== 'undefined') {
-  import('jspdf').then((module) => {
-    jsPDF = module.default;
-    import('jspdf-autotable').then(() => {});
-  });
-}
+// Dynamic jsPDF loader (loaded cleanly inside component lifecycle)
+let jsPDFClass = null;
+
+const isPlaceholderUrl = (url) =>
+  !url || !/^https?:\/\//i.test(url) || /skillwave\.edu/i.test(url) || /example\.com/i.test(url);
+
+const formatResourceItem = (resource, topicName = '', stepTitle = '') => {
+  if (typeof resource === 'string') {
+    const title = resource.trim() || `${stepTitle || topicName} Resource`;
+    return {
+      title,
+      url: `https://www.google.com/search?q=${encodeURIComponent(`${topicName} ${title}`.trim())}`,
+    };
+  }
+  const title = String(resource?.title || resource?.name || `${stepTitle || topicName} Resource`).trim();
+  const rawUrl = String(resource?.url || resource?.link || '').trim();
+  return {
+    title,
+    url: isPlaceholderUrl(rawUrl)
+      ? `https://www.google.com/search?q=${encodeURIComponent(`${topicName} ${title}`.trim())}`
+      : rawUrl,
+  };
+};
+
+const normalizeRoadmapResources = (roadmapObj) => {
+  if (!roadmapObj || !Array.isArray(roadmapObj.steps)) return roadmapObj;
+  const topicName = (roadmapObj.title || '').replace(/\s*Learning Roadmap$/i, '');
+  return {
+    ...roadmapObj,
+    steps: roadmapObj.steps.map((step) => ({
+      ...step,
+      resources: (step.resources || []).map((res) => formatResourceItem(res, topicName, step.title)),
+    })),
+  };
+};
 
 const RoadmapPage = () => {
   const [topic, setTopic] = useState('');
@@ -58,14 +86,37 @@ const RoadmapPage = () => {
   ];
 
   useEffect(() => {
-    if (typeof jsPDF !== 'undefined') {
-      setPdfReady(true);
-    }
+    let isMounted = true;
+    preloadToxicityModel();
+
+    const loadPdfLibrary = async () => {
+      if (typeof window === 'undefined') return;
+      if (jsPDFClass) {
+        if (isMounted) setPdfReady(true);
+        return;
+      }
+      try {
+        const module = await import('jspdf');
+        jsPDFClass = module.default;
+        await import('jspdf-autotable').catch(() => {});
+        if (isMounted && jsPDFClass) {
+          setPdfReady(true);
+        }
+      } catch (err) {
+        console.error('Failed to load jsPDF:', err);
+      }
+    };
+
+    loadPdfLibrary();
 
     // Load roadmaps when component mounts
     if (userId) {
       loadUserRoadmaps(userId);
     }
+
+    return () => {
+      isMounted = false;
+    };
   }, [userId]);
 
   const loadUserRoadmaps = async (userId) => {
@@ -129,7 +180,7 @@ const RoadmapPage = () => {
 
   const loadRoadmap = (selectedRoadmap) => {
     setActiveRoadmapId(selectedRoadmap.id || selectedRoadmap._id || null);
-    setRoadmap(selectedRoadmap.roadmap);
+    setRoadmap(normalizeRoadmapResources(selectedRoadmap.roadmap));
     setShowSavedRoadmaps(false);
   };
 
@@ -152,75 +203,105 @@ const RoadmapPage = () => {
     }
   };
 
-  const handleDownloadPDF = () => {
-    if (!roadmap || typeof jsPDF === 'undefined') return;
+  const handleDownloadPDF = async () => {
+    if (!roadmap) return;
 
-    const doc = new jsPDF();
-    doc.setFillColor(37, 99, 235);
-    doc.setTextColor(37, 99, 235);
-    doc.setFontSize(24);
-    doc.text(roadmap.title || 'Learning Roadmap', 15, 25);
-    doc.setFontSize(12);
-    doc.setTextColor(75, 85, 99);
-    doc.text(`Estimated time: ${roadmap.estimatedTime || duration}`, 15, 35);
-    doc.text(roadmap.description || '', 15, 45);
+    if (!jsPDFClass) {
+      try {
+        const module = await import('jspdf');
+        jsPDFClass = module.default;
+        setPdfReady(true);
+      } catch (err) {
+        console.error('Failed to load jsPDF:', err);
+        return;
+      }
+    }
 
-    let yPosition = 55;
-    (roadmap.steps || []).forEach((step, index) => {
-      if (yPosition > 250) {
+    const doc = new jsPDFClass();
+    const pageWidth = doc.internal.pageSize.getWidth();
+    const maxLineWidth = pageWidth - 30;
+    const ensureSpace = (neededHeight = 15) => {
+      if (yPosition + neededHeight > 275) {
         doc.addPage();
         yPosition = 20;
       }
+    };
 
-      doc.setFontSize(16);
+    doc.setTextColor(37, 99, 235);
+    doc.setFontSize(22);
+    const titleLines = doc.splitTextToSize(roadmap.title || 'Learning Roadmap', maxLineWidth);
+    doc.text(titleLines, 15, 22);
+    let yPosition = 22 + titleLines.length * 9;
+
+    doc.setFontSize(11);
+    doc.setTextColor(75, 85, 99);
+    doc.text(`Estimated time: ${roadmap.estimatedTime || duration}`, 15, yPosition);
+    yPosition += 7;
+
+    if (roadmap.description) {
+      const descLines = doc.splitTextToSize(roadmap.description, maxLineWidth);
+      doc.text(descLines, 15, yPosition);
+      yPosition += descLines.length * 6 + 6;
+    } else {
+      yPosition += 5;
+    }
+
+    (roadmap.steps || []).forEach((step, index) => {
+      ensureSpace(35);
+
+      doc.setFontSize(14);
       doc.setTextColor(17, 24, 39);
-      doc.text(`${index + 1}. ${step.title || 'Step'}`, 15, yPosition);
-      yPosition += 10;
+      const stepTitleLines = doc.splitTextToSize(`${index + 1}. ${step.title || 'Step'}`, maxLineWidth);
+      doc.text(stepTitleLines, 15, yPosition);
+      yPosition += stepTitleLines.length * 7 + 2;
 
-      doc.setFillColor(229, 231, 235);
-      doc.roundedRect(15, yPosition, 40, 8, 2, 2, 'F');
       doc.setFontSize(10);
       doc.setTextColor(55, 65, 81);
-      doc.text(`${step.timeEstimate || '1 week'}`, 20, yPosition + 6);
-
       const stepType = step.type || 'core';
-      const typeColor = stepType === 'foundation' ? [59, 130, 246] :
-        stepType === 'core' ? [124, 58, 237] :
-          stepType === 'advanced' ? [234, 88, 12] : [5, 150, 105];
-      doc.setFillColor(...typeColor.map(c => c + 40));
-      doc.roundedRect(60, yPosition, 40, 8, 2, 2, 'F');
-      doc.setTextColor(...typeColor);
-      doc.text(stepType.charAt(0).toUpperCase() + stepType.slice(1), 65, yPosition + 6);
-      yPosition += 12;
+      doc.text(
+        `Duration: ${step.timeEstimate || '1 week'}   |   Stage: ${stepType.charAt(0).toUpperCase() + stepType.slice(1)}`,
+        15,
+        yPosition
+      );
+      yPosition += 7;
 
-      doc.setFontSize(10);
-      doc.setTextColor(75, 85, 99);
-      doc.text(`Description: ${step.description}`, 15, yPosition);
-      yPosition += 10;
+      if (step.description) {
+        doc.setFontSize(10);
+        doc.setTextColor(75, 85, 99);
+        const stepDescLines = doc.splitTextToSize(step.description, maxLineWidth);
+        ensureSpace(stepDescLines.length * 5 + 4);
+        doc.text(stepDescLines, 15, yPosition);
+        yPosition += stepDescLines.length * 5 + 4;
+      }
 
       if (step.resources?.length > 0) {
+        ensureSpace(12);
         doc.setFontSize(10);
         doc.setTextColor(17, 24, 39);
         doc.text('Resources:', 15, yPosition);
-        yPosition += 7;
+        yPosition += 6;
 
-        step.resources.forEach(resource => {
-          doc.setTextColor(59, 130, 246);
+        step.resources.forEach((rawResource) => {
+          const resource = formatResourceItem(rawResource, roadmap.title, step.title);
+          ensureSpace(8);
+          doc.setTextColor(37, 99, 235);
           doc.textWithLink(`- ${resource.title}`, 20, yPosition, { url: resource.url });
-          yPosition += 7;
+          yPosition += 6;
         });
       }
 
-      yPosition += 15;
+      yPosition += 6;
 
       if (index < roadmap.steps.length - 1) {
+        ensureSpace(8);
         doc.setDrawColor(229, 231, 235);
-        doc.line(15, yPosition - 5, 195, yPosition - 5);
-        yPosition += 5;
+        doc.line(15, yPosition, pageWidth - 15, yPosition);
+        yPosition += 8;
       }
     });
 
-    doc.save(`${roadmap.title.replace(/\s+/g, '_')}_Roadmap.pdf`);
+    const safeFileName = (roadmap.title || 'SkillWave').replace(/[^a-z0-9]+/gi, '_').replace(/^_|_$/g, '');
+    doc.save(`${safeFileName}_Roadmap.pdf`);
   };
 
   const toggleStepCompletion = async (stepId) => {
@@ -268,6 +349,16 @@ const RoadmapPage = () => {
     setProgress(0);
     setError(null);
 
+    const toxicityCheck = await checkTextToxicity(topic);
+    if (toxicityCheck.isToxic) {
+      setError({
+        title: "Inappropriate Topic Blocked",
+        message: toxicityCheck.message,
+      });
+      setIsGenerating(false);
+      return;
+    }
+
     if (progressIntervalRef.current) clearInterval(progressIntervalRef.current);
     progressIntervalRef.current = setInterval(() => {
       setProgress(prev => {
@@ -295,7 +386,9 @@ const RoadmapPage = () => {
                 description: st.description || phase.description,
                 type: phase.title,
                 timeEstimate: st.estimatedHours ? `${st.estimatedHours} hours` : '1 week',
-                resources: (st.resources || []).map((r) => ({ title: r, url: 'https://skillwave.edu' })),
+                resources: (st.resources || []).map((r) =>
+                  formatResourceItem(r, topic, st.title || phase.title)
+                ),
                 completed: false,
               });
             });
@@ -311,17 +404,20 @@ const RoadmapPage = () => {
                 description: 'Fundamentals and setup',
                 type: 'Foundations',
                 timeEstimate: '1 week',
-                resources: [{ title: 'SkillWave Guide', url: 'https://skillwave.edu' }],
+                resources: [formatResourceItem(`${topic} Official Documentation`, topic, 'Foundations')],
                 completed: false,
               }
             ],
           };
         } else if (rawRoadmap && rawRoadmap.steps) {
-          parsedRoadmap = rawRoadmap;
+          parsedRoadmap = normalizeRoadmapResources(rawRoadmap);
         } else {
           throw new Error('Invalid roadmap structure');
         }
       } catch (genErr) {
+        if (genErr?.response?.status === 400) {
+          throw genErr;
+        }
         console.warn('API error, using intelligent fallback roadmap:', genErr);
         parsedRoadmap = {
           title: `${topic} Learning Roadmap`,
@@ -334,8 +430,8 @@ const RoadmapPage = () => {
               type: 'Fundamentals',
               timeEstimate: 'Week 1',
               resources: [
-                { title: 'Official Documentation & Standards', url: 'https://skillwave.edu' },
-                { title: 'SkillWave Beginner Course', url: 'https://skillwave.edu' }
+                formatResourceItem(`${topic} Official Documentation`, topic, 'Introduction'),
+                formatResourceItem(`${topic} Beginner Tutorial`, topic, 'Introduction'),
               ],
               completed: false,
             },
@@ -345,8 +441,8 @@ const RoadmapPage = () => {
               type: 'Hands-on Practice',
               timeEstimate: 'Week 2-3',
               resources: [
-                { title: 'Interactive Code Labs', url: 'https://skillwave.edu' },
-                { title: 'SkillWave Challenge Sets', url: 'https://skillwave.edu' }
+                formatResourceItem(`${topic} Interactive Labs`, topic, 'Practice'),
+                formatResourceItem(`${topic} Project Examples`, topic, 'Practice'),
               ],
               completed: false,
             },
@@ -356,7 +452,7 @@ const RoadmapPage = () => {
               type: 'Advanced Mastery',
               timeEstimate: 'Week 4',
               resources: [
-                { title: 'Production Security Audit Checklist', url: 'https://skillwave.edu' }
+                formatResourceItem(`${topic} Production Best Practices`, topic, 'Advanced'),
               ],
               completed: false,
             }
@@ -374,12 +470,18 @@ const RoadmapPage = () => {
       await saveRoadmapToFirestore(parsedRoadmap);
     } catch (err) {
       console.error("API Error:", err);
+      const isRejectedInput = err?.response?.status === 400;
       setError({
-        title: "Generation Failed",
-        message: err.response?.data?.error?.message ||
+        title: isRejectedInput ? "Inappropriate Topic Blocked" : "Generation Failed",
+        message: err.response?.data?.message ||
+          err.response?.data?.error?.message ||
           err.message ||
           `Failed to generate roadmap. Please try again later.`
       });
+
+      if (isRejectedInput) {
+        return;
+      }
 
       // Fallback mock data
       setRoadmap({
@@ -395,8 +497,8 @@ const RoadmapPage = () => {
             timeEstimate: '2 weeks',
             completed: false,
             resources: [
-              { title: `${topic} Official Documentation`, url: 'https://example.com/docs' },
-              { title: `${topic} Tutorial for Beginners`, url: 'https://example.com/tutorial' }
+              formatResourceItem(`${topic} Official Documentation`, topic, 'Fundamentals'),
+              formatResourceItem(`${topic} Tutorial for Beginners`, topic, 'Fundamentals'),
             ]
           },
           {
@@ -407,8 +509,8 @@ const RoadmapPage = () => {
             timeEstimate: '3 weeks',
             completed: false,
             resources: [
-              { title: `${topic} Intermediate Guide`, url: 'https://example.com/intermediate' },
-              { title: `${topic} Best Practices`, url: 'https://example.com/best-practices' }
+              formatResourceItem(`${topic} Intermediate Guide`, topic, 'Core'),
+              formatResourceItem(`${topic} Best Practices`, topic, 'Core'),
             ]
           },
           {
@@ -419,8 +521,8 @@ const RoadmapPage = () => {
             timeEstimate: '1 month',
             completed: false,
             resources: [
-              { title: `${topic} Advanced Course`, url: 'https://example.com/advanced' },
-              { title: `${topic} Case Studies`, url: 'https://example.com/case-studies' }
+              formatResourceItem(`${topic} Advanced Course`, topic, 'Advanced'),
+              formatResourceItem(`${topic} Case Studies`, topic, 'Advanced'),
             ]
           },
           {
@@ -431,8 +533,8 @@ const RoadmapPage = () => {
             timeEstimate: '1.5 months',
             completed: false,
             resources: [
-              { title: `${topic} Specialization Paths`, url: 'https://example.com/specializations' },
-              { title: `${topic} Community Projects`, url: 'https://example.com/community' }
+              formatResourceItem(`${topic} Specialization Paths`, topic, 'Specialization'),
+              formatResourceItem(`${topic} Community Projects`, topic, 'Specialization'),
             ]
           }
         ]

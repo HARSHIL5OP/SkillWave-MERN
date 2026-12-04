@@ -1,6 +1,7 @@
 import Challenge from '../models/Challenge.js';
 import { validateChallengeInput } from '../validators/challengeValidator.js';
 import { sendSuccess, sendError } from '../utils/apiResponse.js';
+import { checkContentModeration } from '../utils/contentModeration.js';
 import { escapeRegex } from '../utils/escapeRegex.js';
 
 // @desc    Get all challenges
@@ -90,6 +91,11 @@ export const createChallenge = async (req, res, next) => {
     const solutionUrl = req.body.solutionUrl || req.body.solutionURL || '';
     const category = req.body.category || 'General';
 
+    const moderation = checkContentModeration([title, description, category]);
+    if (moderation.isInappropriate) {
+      return sendError(res, 400, moderation.message);
+    }
+
     const challenge = await Challenge.create({
       title,
       description,
@@ -153,6 +159,11 @@ export const updateChallenge = async (req, res, next) => {
     }
     if (category) challenge.category = category;
     if (status !== undefined) challenge.status = status;
+
+    const moderation = checkContentModeration([challenge.title, challenge.description, challenge.category]);
+    if (moderation.isInappropriate) {
+      return sendError(res, 400, moderation.message);
+    }
 
     await challenge.save();
 

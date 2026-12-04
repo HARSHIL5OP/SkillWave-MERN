@@ -1,13 +1,39 @@
 import axiosInstance from './axiosInstance';
 
+const recentVideoFetchPromises = new Map();
+
 export const videosAPI = {
   getVideos: async (params = {}) => {
     const response = await axiosInstance.get('/videos', { params });
     return response.data.data;
   },
 
-  getVideoById: async (id) => {
-    const response = await axiosInstance.get(`/videos/${id}`);
+  getVideoById: async (id, options = {}) => {
+    const shouldIncrement = options.incrementView !== false;
+    if (shouldIncrement) {
+      const existingPromise = recentVideoFetchPromises.get(id);
+      if (existingPromise) {
+        return existingPromise;
+      }
+
+      const fetchPromise = axiosInstance
+        .get(`/videos/${id}`)
+        .then((response) => response.data.data)
+        .finally(() => {
+          setTimeout(() => {
+            if (recentVideoFetchPromises.get(id) === fetchPromise) {
+              recentVideoFetchPromises.delete(id);
+            }
+          }, 1500);
+        });
+
+      recentVideoFetchPromises.set(id, fetchPromise);
+      return fetchPromise;
+    }
+
+    const response = await axiosInstance.get(`/videos/${id}`, {
+      params: { incrementView: 'false' },
+    });
     return response.data.data;
   },
 

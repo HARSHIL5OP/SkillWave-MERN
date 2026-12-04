@@ -28,6 +28,7 @@ import {
 import { motion, AnimatePresence } from "framer-motion";
 import { formatDistanceToNow, format } from "date-fns";
 import { videosAPI } from "../../api/videosAPI";
+import { preloadToxicityModel, checkTextToxicity } from "../../utils/toxicityFilter";
 
 export default function VideoPlayer() {
   const { id } = useParams();
@@ -57,6 +58,11 @@ export default function VideoPlayer() {
   const [isSeeking, setIsSeeking] = useState(false);
   const [replyingTo, setReplyingTo] = useState(null);
   const [replyContent, setReplyContent] = useState("");
+  const [toxicityAlert, setToxicityAlert] = useState("");
+
+  useEffect(() => {
+    preloadToxicityModel();
+  }, []);
 
   // Check mobile viewport
   useEffect(() => {
@@ -111,7 +117,7 @@ export default function VideoPlayer() {
       if (!id) return;
 
       try {
-        const data = await videosAPI.getVideoById(id);
+        const data = await videosAPI.getVideoById(id, { incrementView: false });
         if (data) {
           setVideoData({
             id: data.id || data._id,
@@ -300,6 +306,12 @@ export default function VideoPlayer() {
   const handleReplySubmit = async (commentId) => {
     if (!replyContent.trim()) return;
 
+    const replyCheck = await checkTextToxicity(replyContent);
+    if (replyCheck.isToxic) {
+      setToxicityAlert(replyCheck.message);
+      return;
+    }
+
     try {
       await videosAPI.addReply(id, commentId, replyContent.trim());
       await fetchComments();
@@ -307,6 +319,7 @@ export default function VideoPlayer() {
       setReplyContent("");
     } catch (error) {
       console.error("Error adding reply:", error);
+      setToxicityAlert(error.response?.data?.message || "Failed to add reply");
     }
   };
 
@@ -328,6 +341,18 @@ export default function VideoPlayer() {
       className="min-h-screen bg-gradient-to-br from-gray-50 to-blue-50"
       ref={containerRef}
     >
+      {toxicityAlert && (
+        <div className="fixed top-4 left-1/2 -translate-x-1/2 z-50 bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-lg shadow-lg flex items-center gap-3 max-w-md">
+          <AlertCircle className="h-5 w-5 flex-shrink-0" />
+          <span className="text-sm">{toxicityAlert}</span>
+          <button
+            onClick={() => setToxicityAlert("")}
+            className="ml-auto text-xs font-semibold underline"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
       {/* Video Player Container */}
       <div className="relative">
         {/* Video Player */}

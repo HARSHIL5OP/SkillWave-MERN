@@ -7,6 +7,7 @@ import { useDropzone } from "react-dropzone";
 import { motion, AnimatePresence } from "framer-motion";
 import { challengesAPI } from "../../api/challengesAPI";
 import { uploadPDFToCloudinary } from "../TUploads/Cloudinary";
+import { preloadToxicityModel, checkTextToxicity } from "../../utils/toxicityFilter";
 
 export default function UploadChallenge({ isAdminEdit }) {
   const location = useLocation();
@@ -30,6 +31,10 @@ export default function UploadChallenge({ isAdminEdit }) {
       setFormData((prev) => ({ ...prev, [fileType]: file }));
     }
   };
+
+  useEffect(() => {
+    preloadToxicityModel();
+  }, []);
 
   useEffect(() => {
     if (propEditData) {
@@ -75,6 +80,14 @@ export default function UploadChallenge({ isAdminEdit }) {
 
     setIsLoading(true);
     setUploadProgress(20);
+
+    const toxicityCheck = await checkTextToxicity([formData.title, formData.description]);
+    if (toxicityCheck.isToxic) {
+      setErrorMsg(toxicityCheck.message);
+      setIsLoading(false);
+      setUploadProgress(0);
+      return;
+    }
 
     try {
       let problemURL = typeof formData.problemStatement === "string" ? formData.problemStatement : "";

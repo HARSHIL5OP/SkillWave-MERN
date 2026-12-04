@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { Moon, Sun, X } from "lucide-react";
 const Chatbot_Chat = "/Chatbot_Chat.jpg";
 import { aiAPI } from "../api/aiAPI";
+import { preloadToxicityModel, checkTextToxicity } from "../utils/toxicityFilter";
 
 const formatTime = (isoString) => {
   const date = new Date(isoString);
@@ -69,6 +70,20 @@ const ChatBot = ({ onClose }) => {
     setInput("");
     setLoading(true);
 
+    const toxicityCheck = await checkTextToxicity(currentInput);
+    if (toxicityCheck.isToxic) {
+      setMessages((prev) => [
+        ...prev,
+        {
+          role: "bot",
+          content: "⚠️ " + toxicityCheck.message,
+          time: new Date().toISOString(),
+        },
+      ]);
+      setLoading(false);
+      return;
+    }
+
     try {
       const botText = await aiAPI.chat([
         ...messages.map((m) => ({ role: m.role === 'bot' ? 'assistant' : 'user', content: m.content })),
@@ -95,6 +110,10 @@ const ChatBot = ({ onClose }) => {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    preloadToxicityModel();
+  }, []);
 
   useEffect(() => {
     const chatContainer = document.getElementById("chat-container");

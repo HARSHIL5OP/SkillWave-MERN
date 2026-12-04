@@ -30,6 +30,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { formatDistanceToNow, format } from "date-fns";
 import { useAuth } from "../../context/AuthContext";
 import { videosAPI } from "../../api/videosAPI";
+import { preloadToxicityModel, checkTextToxicity } from "../../utils/toxicityFilter";
 
 export default function VideoPlayerPage() {
   const { id } = useParams();
@@ -68,8 +69,6 @@ export default function VideoPlayerPage() {
 
   const [isLikeLoading, setIsLikeLoading] = useState(false);
 
-  const [toxicityModel, setToxicityModel] = useState(null);
-  const [isToxicityModelLoading, setIsToxicityModelLoading] = useState(true);
   const [toxicityResults, setToxicityResults] = useState(null);
   const [showToxicityAlert, setShowToxicityAlert] = useState(false);
 
@@ -78,31 +77,11 @@ export default function VideoPlayerPage() {
   const userEmail = user?.email;
 
   const togglePlayPauseRef = useRef(null);
+  const incrementedVideoIdRef = useRef(null);
 
-  // to load the toxicity model
+  // Preload shared TensorFlow toxicity model
   useEffect(() => {
-    let cancelled = false;
-    const loadModel = async () => {
-      try {
-        await import('@tensorflow/tfjs');
-        const toxicity = await import('@tensorflow-models/toxicity');
-        if (cancelled) return;
-        const threshold = 0.6; // Adjust sensitivity (0-1)
-        const model = await toxicity.load(threshold);
-        if (!cancelled) {
-          setToxicityModel(model);
-          setIsToxicityModelLoading(false);
-        }
-      } catch (error) {
-        console.error('Error loading toxicity model:', error);
-        if (!cancelled) setIsToxicityModelLoading(false);
-      }
-    };
-
-    loadModel();
-    return () => {
-      cancelled = true;
-    };
+    preloadToxicityModel();
   }, []);
 
 
@@ -166,9 +145,14 @@ export default function VideoPlayerPage() {
   useEffect(() => {
     if (!id) return;
 
+    const shouldIncrementView = incrementedVideoIdRef.current !== id;
+    if (shouldIncrementView) {
+      incrementedVideoIdRef.current = id;
+    }
+
     const fetchVideoData = async () => {
       try {
-        const data = await videosAPI.getVideoById(id);
+        const data = await videosAPI.getVideoById(id, { incrementView: shouldIncrementView });
         if (data) {
           const userRatingEntry = Array.isArray(data.ratings || data.total_ratings)
             ? (data.ratings || data.total_ratings).find((r) => r.userId === userId || r.user_id === userId || r.email === userEmail)
@@ -238,23 +222,7 @@ export default function VideoPlayerPage() {
 
 
 
-// Add this toxicity check function
-const checkToxicity = async (text) => {
-  try {
-    if (!toxicityModel) return null;
-    
-    const predictions = await toxicityModel.classify(text);
-    const toxicResults = predictions.filter(p => p.results[0].match);
-    
-    if (toxicResults.length > 0) {
-      return toxicResults.map(r => r.label);
-    }
-    return null;
-  } catch (error) {
-    console.error('Error checking toxicity:', error);
-    return null;
-  }
-};
+// Toxicity check uses shared ML + explicit filter utility
 
 
 
@@ -323,16 +291,12 @@ const checkToxicity = async (text) => {
       return;
     }
   
-    // Toxicity check
-    let toxicContent = null;
-    if (toxicityModel && !isToxicityModelLoading) {
-      toxicContent = await checkToxicity(commentText);
-      if (toxicContent) {
-        console.log("Toxic content detected:", toxicContent);
-        setToxicityResults(toxicContent);
-        setShowToxicityAlert(true);
-        return;
-      }
+    // Toxicity check (ML + explicit filter)
+    const toxicityCheck = await checkTextToxicity(commentText);
+    if (toxicityCheck.isToxic) {
+      setToxicityResults(toxicityCheck.labels);
+      setShowToxicityAlert(true);
+      return;
     }
   
     try {
@@ -358,6 +322,13 @@ const checkToxicity = async (text) => {
     }
     if (!userId || !userEmail) {
       setError("You must be logged in to reply");
+      return;
+    }
+
+    const replyCheck = await checkTextToxicity(replyContent);
+    if (replyCheck.isToxic) {
+      setToxicityResults(replyCheck.labels);
+      setShowToxicityAlert(true);
       return;
     }
 

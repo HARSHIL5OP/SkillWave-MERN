@@ -18,6 +18,7 @@ import {
   uploadVideoToCloudinary,
   uploadThumbnailToCloudinary,
 } from "../TUploads/Cloudinary";
+import { preloadToxicityModel, checkTextToxicity } from "../../utils/toxicityFilter";
 
 export default function UploadVideo({ onUpdateComplete, isAdminEdit }) {
   const location = useLocation();
@@ -138,6 +139,10 @@ export default function UploadVideo({ onUpdateComplete, isAdminEdit }) {
   }, [thumbnailPreview]);
 
   useEffect(() => {
+    preloadToxicityModel();
+  }, []);
+
+  useEffect(() => {
     if (propEditData) {
       setTitle(propEditData.video_title || propEditData.title || "");
       setDescription(propEditData.video_description || propEditData.description || "");
@@ -157,6 +162,11 @@ export default function UploadVideo({ onUpdateComplete, isAdminEdit }) {
 
   const handleAddCategory = async () => {
     if (!newCategory.trim()) return;
+    const toxicityCheck = await checkTextToxicity(newCategory);
+    if (toxicityCheck.isToxic) {
+      setErrorMsg(toxicityCheck.message);
+      return;
+    }
     try {
       const created = await categoriesAPI.createCategory({
         name: newCategory.trim(),
@@ -173,6 +183,11 @@ export default function UploadVideo({ onUpdateComplete, isAdminEdit }) {
 
   const handleAddSubcategory = async () => {
     if (!newSubcategory.trim() || !formData.category) return;
+    const toxicityCheck = await checkTextToxicity([newSubcategory, newTopic]);
+    if (toxicityCheck.isToxic) {
+      setErrorMsg(toxicityCheck.message);
+      return;
+    }
     try {
       const categoryDoc = categories.find((c) => c.name === formData.category);
       if (!categoryDoc) return;
@@ -234,6 +249,14 @@ export default function UploadVideo({ onUpdateComplete, isAdminEdit }) {
 
     setIsUploading(true);
     setUploadProgress(10);
+
+    const toxicityCheck = await checkTextToxicity([title, description, formData.topic]);
+    if (toxicityCheck.isToxic) {
+      setErrorMsg(toxicityCheck.message);
+      setIsUploading(false);
+      setUploadProgress(0);
+      return;
+    }
 
     try {
       let videoURL = propEditData?.videoUrl || propEditData?.VideoURL || "";

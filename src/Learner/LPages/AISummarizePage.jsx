@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { aiAPI } from '../../api/aiAPI';
+import { preloadToxicityModel, checkTextToxicity } from '../../utils/toxicityFilter';
 
 export default function AISummarizePage() {
   const [topic, setTopic] = useState('');
@@ -39,6 +40,7 @@ export default function AISummarizePage() {
   const copiedTimeoutRef = useRef(null);
 
   useEffect(() => {
+    preloadToxicityModel();
     return () => {
       if (typingIntervalRef.current) clearInterval(typingIntervalRef.current);
       if (progressIntervalRef.current) clearInterval(progressIntervalRef.current);
@@ -91,6 +93,16 @@ export default function AISummarizePage() {
     setError(null);
     setStreamedText('');
     setResponseType(type);
+
+    const toxicityCheck = await checkTextToxicity(topic);
+    if (toxicityCheck.isToxic) {
+      setError({
+        title: "Inappropriate Topic Blocked",
+        message: toxicityCheck.message,
+      });
+      setIsProcessing(false);
+      return;
+    }
 
     if (progressIntervalRef.current) clearInterval(progressIntervalRef.current);
     progressIntervalRef.current = setInterval(() => {

@@ -4,6 +4,7 @@ import Report from '../models/Report.js';
 import { validateVideoInput } from '../validators/videoValidator.js';
 import { sendSuccess, sendError } from '../utils/apiResponse.js';
 import { escapeRegex } from '../utils/escapeRegex.js';
+import { checkContentModeration } from '../utils/contentModeration.js';
 
 // @desc    Get all videos (with search, category, teacher filtering)
 // @route   GET /api/videos
@@ -65,18 +66,22 @@ export const getVideos = async (req, res, next) => {
 // @access  Private
 export const getVideoById = async (req, res, next) => {
   try {
-    const shouldIncrement = req.query.incrementView !== 'false';
+    const existingVideo = await Video.findById(req.params.id).populate('teacher', 'name email profileImage');
+    if (!existingVideo) {
+      return sendError(res, 404, 'Video not found');
+    }
+
+    const teacherId = (existingVideo.teacher?._id || existingVideo.teacher)?.toString();
+    const isOwner = Boolean(req.user && teacherId && teacherId === req.user._id.toString());
+    const shouldIncrement = req.query.incrementView !== 'false' && !isOwner;
+
     const video = shouldIncrement
       ? await Video.findByIdAndUpdate(
           req.params.id,
           { $inc: { views: 1 } },
           { new: true }
         ).populate('teacher', 'name email profileImage')
-      : await Video.findById(req.params.id).populate('teacher', 'name email profileImage');
-
-    if (!video) {
-      return sendError(res, 404, 'Video not found');
-    }
+      : existingVideo;
 
     const obj = video.toObject({ virtuals: true });
     return sendSuccess(res, 200, 'Video retrieved', {
@@ -108,6 +113,11 @@ export const createVideo = async (req, res, next) => {
     const subcategory = req.body.subcategory || req.body.subCategory || '';
     const topic = req.body.topic || '';
     const duration = req.body.duration || '0:00';
+
+    const moderation = checkContentModeration([title, description, topic]);
+    if (moderation.isInappropriate) {
+      return sendError(res, 400, moderation.message);
+    }
 
     const video = await Video.create({
       title,
@@ -181,6 +191,11 @@ export const updateVideo = async (req, res, next) => {
     if (topic !== undefined) video.topic = topic;
     if (duration !== undefined) video.duration = duration;
     if (status !== undefined) video.status = status;
+
+    const moderation = checkContentModeration([video.title, video.description, video.topic]);
+    if (moderation.isInappropriate) {
+      return sendError(res, 400, moderation.message);
+    }
 
     await video.save();
 

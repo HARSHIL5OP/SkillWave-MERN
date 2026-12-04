@@ -1,5 +1,6 @@
 import Roadmap from '../models/Roadmap.js';
 import { sendSuccess, sendError } from '../utils/apiResponse.js';
+import { checkContentModeration } from '../utils/contentModeration.js';
 
 // @desc    Get user's saved roadmaps
 // @route   GET /api/roadmaps
@@ -62,6 +63,11 @@ export const saveRoadmap = async (req, res, next) => {
       return sendError(res, 400, 'Roadmap content is required');
     }
 
+    const moderation = checkContentModeration([finalTitle, finalTopic]);
+    if (moderation.isInappropriate) {
+      return sendError(res, 400, moderation.message);
+    }
+
     const newRoadmap = await Roadmap.create({
       userId: req.user._id,
       userEmail: req.user.email,
@@ -103,6 +109,11 @@ export const updateRoadmap = async (req, res, next) => {
     if (completedSteps !== undefined) roadmap.completedSteps = completedSteps;
     if (title) roadmap.title = title;
     if (updatedRoadmapContent) roadmap.roadmap = updatedRoadmapContent;
+
+    const moderation = checkContentModeration([roadmap.title, roadmap.topic]);
+    if (moderation.isInappropriate) {
+      return sendError(res, 400, moderation.message);
+    }
 
     await roadmap.save();
 

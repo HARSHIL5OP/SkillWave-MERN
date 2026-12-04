@@ -5,12 +5,13 @@ let mongoMemoryServerInstance = null;
 export const getIsInMemory = () => Boolean(mongoMemoryServerInstance);
 
 export const connectDB = async () => {
-  const uri = process.env.MONGO_URI || process.env.MONGODB_URI || 'mongodb://localhost:27017/skillwave';
+  const uri = process.env.MONGO_URI || process.env.MONGO_URI || 'mongodb://localhost:27017/skillwave';
+  const isSrv = uri.startsWith('mongodb+srv://');
 
   try {
-    // Set 3 second timeout for initial connection attempt to localhost
+    // Allow longer timeout for Atlas SRV/TLS handshake, short timeout for localhost
     const conn = await mongoose.connect(uri, {
-      serverSelectionTimeoutMS: 3000,
+      serverSelectionTimeoutMS: isSrv ? 10000 : 3000,
     });
     console.log(`[MongoDB] Connected successfully (PERSISTENT): ${conn.connection.host}/${conn.connection.name}`);
     return conn;

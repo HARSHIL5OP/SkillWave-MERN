@@ -61,25 +61,25 @@ const VideoCard = ({ video, getUserName }) => {
         <div>
           <div className="flex gap-2 mb-2 flex-wrap">
             {categoryName && (
-              <span className="px-2 py-0.5 text-xs font-semibold rounded-full bg-purple-500/10 text-purple-400 border border-purple-500/20">
+              <span className="px-2 py-0.5 text-xs font-semibold rounded-full bg-purple-500/10 text-purple-700 dark:text-purple-400 border border-purple-500/20">
                 {categoryName}
               </span>
             )}
             {subcategoryName && (
-              <span className="px-2 py-0.5 text-xs font-medium rounded-full bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
+              <span className="px-2 py-0.5 text-xs font-medium rounded-full bg-indigo-500/10 text-indigo-700 dark:text-indigo-400 border border-indigo-500/20">
                 {subcategoryName}
               </span>
             )}
           </div>
-          <h3 className="text-lg font-semibold text-white group-hover:text-purple-400 transition-colors line-clamp-2">
+          <h3 className="text-lg font-semibold text-gray-900 dark:text-white group-hover:text-purple-600 dark:group-hover:text-purple-400 transition-colors line-clamp-2">
             {video.video_title || video.title}
           </h3>
-          <p className="text-sm text-gray-400 mt-1 line-clamp-2">
+          <p className="text-sm text-gray-600 dark:text-gray-400 mt-1 line-clamp-2">
             {video.description || video.video_description}
           </p>
         </div>
 
-        <div className="mt-4 pt-4 border-t border-gray-700/50 flex items-center justify-between text-xs text-gray-400">
+        <div className="mt-4 pt-4 border-t border-gray-200 dark:border-gray-700/50 flex items-center justify-between text-xs text-gray-600 dark:text-gray-400">
           <span>{video.teacherName || getUserName(video.user_id)}</span>
           <div className="flex items-center gap-3">
             <span className="flex items-center gap-1">
