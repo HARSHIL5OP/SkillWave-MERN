@@ -121,7 +121,7 @@ const callAI = async (messages, options = {}) => {
 };
 
 export const summarizeContent = async ({ topic, mode = 'explanation', language = 'English', focus = 'both' }) => {
-  const moderation = checkContentModeration(topic);
+  const moderation = await checkContentModeration(topic);
   if (moderation.isInappropriate) {
     const err = new Error(moderation.message);
     err.statusCode = 400;
@@ -163,7 +163,7 @@ export const summarizeContent = async ({ topic, mode = 'explanation', language =
 };
 
 export const generateRoadmapAI = async (topic, duration = '4 weeks') => {
-  const moderation = checkContentModeration(topic);
+  const moderation = await checkContentModeration(topic);
   if (moderation.isInappropriate) {
     const err = new Error(moderation.message);
     err.statusCode = 400;
@@ -355,7 +355,7 @@ export const chatWithAI = async (messages) => {
   const userTexts = messages
     .filter((m) => m.sender === 'user' || m.role === 'user')
     .map((m) => m.text || m.content || '');
-  const moderation = checkContentModeration(userTexts);
+  const moderation = await checkContentModeration(userTexts);
   if (moderation.isInappropriate) {
     const err = new Error(moderation.message);
     err.statusCode = 400;

@@ -20,7 +20,10 @@ export const uploadFile = async (req, res, next) => {
     }
 
     const folder = req.body.folder || 'skillwave';
-    const result = await uploadBufferToCloudinary(req.file.buffer, resourceType, folder);
+    const result = await uploadBufferToCloudinary(req.file.buffer, resourceType, folder, {
+      filename: req.file.originalname,
+      mimeType: req.file.mimetype,
+    });
 
     return sendSuccess(res, 201, 'File uploaded successfully', {
       url: result.url,

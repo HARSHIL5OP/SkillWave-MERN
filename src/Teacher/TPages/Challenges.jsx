@@ -5,6 +5,7 @@ import { format } from 'date-fns';
 import { FileText, Edit3, Trash2, MoreVertical, Plus, Code, Download, Check, X, ArrowRight } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { challengesAPI } from '../../api/challengesAPI';
+import { openPdfInNewTab } from '../../utils/pdfViewer';
 
 const ChallengeCard = ({ challenge, onDelete }) => {
   const navigate = useNavigate();
@@ -143,7 +144,7 @@ const ChallengeCard = ({ challenge, onDelete }) => {
                   alert("Problem Statement PDF is not available.");
                   return;
                 }
-                window.open(challenge.problemStatementUrl, '_blank');
+                openPdfInNewTab(challenge.problemStatementUrl);
               }}
               className="flex items-center justify-center gap-2 px-4 py-3 bg-white border border-gray-200 text-gray-700 rounded-lg hover:bg-gray-50 hover:border-gray-300 transition-colors"
             >
@@ -159,7 +160,7 @@ const ChallengeCard = ({ challenge, onDelete }) => {
                   alert("Solution PDF is not available.");
                   return;
                 }
-                window.open(challenge.solutionUrl, '_blank');
+                openPdfInNewTab(challenge.solutionUrl);
               }}
               className="flex items-center justify-center gap-2 px-4 py-3 bg-white border border-gray-200 text-gray-700 rounded-lg hover:bg-gray-50 hover:border-gray-300 transition-colors"
             >

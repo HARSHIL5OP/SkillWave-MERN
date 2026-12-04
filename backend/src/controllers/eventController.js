@@ -94,7 +94,7 @@ export const createEvent = async (req, res, next) => {
     const location = req.body.location || 'Online';
     const eventType = req.body.eventType || req.body.event_type || 'Workshop';
 
-    const moderation = checkContentModeration([title, description, location]);
+    const moderation = await checkContentModeration([title, description, location]);
     if (moderation.isInappropriate) {
       return sendError(res, 400, moderation.message);
     }
@@ -174,7 +174,7 @@ export const updateEvent = async (req, res, next) => {
     if (eventType || event_type) event.eventType = eventType || event_type;
     if (status) event.status = status;
 
-    const moderation = checkContentModeration([event.title, event.description, event.location]);
+    const moderation = await checkContentModeration([event.title, event.description, event.location]);
     if (moderation.isInappropriate) {
       return sendError(res, 400, moderation.message);
     }

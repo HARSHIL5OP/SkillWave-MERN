@@ -2,6 +2,7 @@ import React, { useEffect, useState, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { format } from "date-fns";
 import { eventsAPI } from "../../api/eventsAPI";
+import { openPdfInNewTab } from "../../utils/pdfViewer";
 import {
   Calendar,
   Edit3,
@@ -588,9 +589,7 @@ export default function EventsPage() {
                   <div className="flex flex-wrap gap-3">
                     {selectedEvent.pdfURL && (
                       <Button
-                        onClick={() =>
-                          window.open(selectedEvent.pdfURL, "_blank")
-                        }
+                        onClick={() => openPdfInNewTab(selectedEvent.pdfURL)}
                         className="bg-gray-100 hover:bg-gray-200 text-gray-800"
                       >
                         <ExternalLink className="h-5 w-5 mr-2" /> View Attachment

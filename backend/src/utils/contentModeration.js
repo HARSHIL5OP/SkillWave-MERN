@@ -1,35 +1,88 @@
-const EXPLICIT_PATTERNS = [
-  // Sexual / NSFW / Adult terms
-  /\b(sex|sexy|sexual|sexually|sexting|porn|porno|pornography|xxx|nsfw|nude|nudes|naked|hentai|erotic|erotica|orgasm|masturbat\w*|blowjob|handjob|rimjob|footjob|anal|vagina|penis|boobs|tits|titties|dick|cock|pussy|clit|horny|prostitut\w*|escort|stripper|onlyfans|milf|bdsm|fetish|incest|rape|rapist|molest\w*|pedophil\w*|bestiality|camgirl|camsite)\b/i,
-  // Severe English profanity & slurs
-  /\b(fuck\w*|motherfuck\w*|shit\w*|bullshit|bitch\w*|asshole\w*|bastard\w*|slut\w*|whore\w*|cunt\w*|dumbass\w*|jackass\w*|dickhead\w*|prick|twat|wanker|retard\w*|faggot\w*|nigger\w*|nigga\w*)\b/i,
-  // Common Hindi / Hinglish abusive slurs
-  /\b(madarchod|maadarchod|bhenchod|behenchod|bhosdike|bhosdi|chutiya\w*|chutiye|gandu|gaand|randi|harami|haramkhor|kamina|kamine|kutte|kutti|lodu|lauda|lavda|lund|chut|choot|jhatu)\b/i,
-  // Threats, violence, and self-harm
-  /\b(kill|killing|killed|murder|murderer|murdering|homicide|assassinate|slaughter|suicide|kys)\b/i,
-  /\b(i\s+will\s+kill\s+you|kill\s+you|kill\s+yourself|gonna\s+kill|going\s+to\s+kill|want\s+to\s+kill|shoot\s+you|stab\s+you|beat\s+you)\b/i,
-];
+const GEMINI_API_BASE = 'https://generativelanguage.googleapis.com/v1beta/models';
 
 export const MODERATION_ERROR_MESSAGE =
   'Inappropriate, vulgar, sexually explicit, or violent/threatening content is not allowed on SkillWave. Please keep all content respectful and educational.';
 
 /**
- * Checks whether any provided text contains vulgar, explicit, or abusive terms.
+ * Uses the Gemini AI model (no static word lists) to classify whether text is
+ * inappropriate, toxic, vulgar, sexually explicit, or threatening.
  * @param {string | string[]} input Text or list of text fields to inspect.
- * @returns {{ isInappropriate: boolean, message: string }}
+ * @param {{ strict?: boolean }} [options] Moderation options (strict mode for comments/replies).
+ * @returns {Promise<{ isInappropriate: boolean, message: string }>}
  */
-export const checkContentModeration = (input) => {
+export const checkContentModeration = async (input, options = {}) => {
   const texts = (Array.isArray(input) ? input : [input])
     .map((item) => String(item || '').trim())
     .filter(Boolean);
 
-  for (const text of texts) {
-    if (EXPLICIT_PATTERNS.some((pattern) => pattern.test(text))) {
-      return {
-        isInappropriate: true,
-        message: MODERATION_ERROR_MESSAGE,
-      };
+  if (texts.length === 0) {
+    return { isInappropriate: false, message: '' };
+  }
+
+  const apiKey = process.env.GEMINI_API_KEY || '';
+  if (!apiKey) {
+    return { isInappropriate: false, message: '' };
+  }
+
+  const model = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+  const strictNote = options.strict
+    ? 'Apply strict comment moderation: also flag mild insults, hostile remarks, aggressive threats, or disrespectful language.'
+    : '';
+
+  const prompt = `Classify whether the following user-submitted text for SkillWave (an educational learning platform) is inappropriate.
+Flag as inappropriate (true) if it contains: profanity, vulgarity, sexually explicit/NSFW/adult topics, insults, harassment, hate speech, threats, or violence/murder/self-harm in any language (English, Hindi, Hinglish, etc.).
+Do NOT flag legitimate educational, coding, software engineering, or cybersecurity terms used in an educational context (for example: "Ethical Hacking", "SQL injection tutorial", "Section 5 of Cybersecurity", "kill a process in Linux").
+${strictNote}
+Return ONLY valid JSON: {"inappropriate": boolean}
+
+Text to classify:
+${JSON.stringify(texts.join(' | '))}`;
+
+  try {
+    const endpoint = `${GEMINI_API_BASE}/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+    const response = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      signal: AbortSignal.timeout(5000),
+      body: JSON.stringify({
+        contents: [{ role: 'user', parts: [{ text: prompt }] }],
+        generationConfig: {
+          temperature: 0,
+          maxOutputTokens: 40,
+          responseMimeType: 'application/json',
+          thinkingConfig: { thinkingBudget: 0 },
+        },
+      }),
+    });
+
+    if (!response.ok) {
+      return { isInappropriate: false, message: '' };
     }
+
+    const data = await response.json();
+    if (
+      data.promptFeedback?.blockReason ||
+      data.candidates?.[0]?.finishReason === 'SAFETY' ||
+      data.candidates?.[0]?.finishReason === 'PROHIBITED_CONTENT'
+    ) {
+      return { isInappropriate: true, message: MODERATION_ERROR_MESSAGE };
+    }
+
+    const raw = (data.candidates?.[0]?.content?.parts || [])
+      .map((p) => p.text || '')
+      .join('')
+      .trim();
+
+    if (!raw) {
+      return { isInappropriate: false, message: '' };
+    }
+
+    const parsed = JSON.parse(raw.replace(/```json/g, '').replace(/```/g, '').trim());
+    if (parsed?.inappropriate === true) {
+      return { isInappropriate: true, message: MODERATION_ERROR_MESSAGE };
+    }
+  } catch (err) {
+    console.warn('[ContentModeration] AI moderation check skipped:', err?.message || err);
   }
 
   return { isInappropriate: false, message: '' };

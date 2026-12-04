@@ -36,7 +36,7 @@ export const addComment = async (req, res, next) => {
       return sendError(res, 400, 'Comment text is required');
     }
 
-    const moderation = checkContentModeration(commentText);
+    const moderation = await checkContentModeration(commentText, { strict: true });
     if (moderation.isInappropriate) {
       return sendError(res, 400, moderation.message);
     }
@@ -77,7 +77,7 @@ export const addReply = async (req, res, next) => {
       return sendError(res, 400, 'Reply text is required');
     }
 
-    const moderation = checkContentModeration(replyText);
+    const moderation = await checkContentModeration(replyText, { strict: true });
     if (moderation.isInappropriate) {
       return sendError(res, 400, moderation.message);
     }

@@ -1,19 +1,41 @@
 import cloudinary from '../config/cloudinary.js';
 
+const buildSafeFilename = (filename, resourceType, mimeType) => {
+  const base = String(filename || 'upload')
+    .trim()
+    .replace(/[^a-zA-Z0-9._-]/g, '_');
+
+  if ((resourceType === 'raw' || mimeType === 'application/pdf') && !/\.pdf$/i.test(base)) {
+    return `${base}.pdf`;
+  }
+  return base;
+};
+
 export const uploadBufferToCloudinary = (
   fileBuffer,
   resourceType = 'auto',
   folder = 'skillwave',
-  filename = 'upload'
+  options = {}
 ) => {
+  const safeFilename = buildSafeFilename(options.filename, resourceType, options.mimeType);
+  const mimeType = options.mimeType || (resourceType === 'raw' ? 'application/pdf' : 'application/octet-stream');
+
   return new Promise((resolve, reject) => {
     // If Cloudinary API credentials exist, use the official SDK upload_stream
     if (process.env.CLOUDINARY_API_KEY && process.env.CLOUDINARY_API_SECRET) {
+      const uploadOptions = {
+        resource_type: resourceType,
+        folder,
+        use_filename: true,
+        unique_filename: true,
+        filename_override: safeFilename,
+      };
+      if (resourceType === 'raw' && /\.pdf$/i.test(safeFilename)) {
+        uploadOptions.format = 'pdf';
+      }
+
       const uploadStream = cloudinary.uploader.upload_stream(
-        {
-          resource_type: resourceType,
-          folder,
-        },
+        uploadOptions,
         (error, result) => {
           if (error) return reject(error);
           resolve({
@@ -27,12 +49,12 @@ export const uploadBufferToCloudinary = (
       );
       uploadStream.end(fileBuffer);
     } else {
-      // Fallback using preset via multipart upload
+      // Fallback using preset via multipart upload (include filename & MIME type so PDFs keep .pdf extension)
       const cloudName = process.env.CLOUDINARY_CLOUD_NAME || 'dakkqbr4g';
       const preset = process.env.CLOUDINARY_UPLOAD_PRESET || 'demo-upload';
-      const blob = new Blob([fileBuffer]);
+      const blob = new Blob([fileBuffer], { type: mimeType });
       const formData = new FormData();
-      formData.append('file', blob, filename);
+      formData.append('file', blob, safeFilename);
       formData.append('upload_preset', preset);
       if (resourceType === 'raw') {
         formData.append('resource_type', 'raw');

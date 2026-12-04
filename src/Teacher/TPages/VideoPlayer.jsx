@@ -28,7 +28,7 @@ import {
 import { motion, AnimatePresence } from "framer-motion";
 import { formatDistanceToNow, format } from "date-fns";
 import { videosAPI } from "../../api/videosAPI";
-import { preloadToxicityModel, checkTextToxicity } from "../../utils/toxicityFilter";
+import { preloadToxicityModel, checkTextToxicity, COMMENT_TOXICITY_THRESHOLD } from "../../utils/toxicityFilter";
 
 export default function VideoPlayer() {
   const { id } = useParams();
@@ -306,7 +306,7 @@ export default function VideoPlayer() {
   const handleReplySubmit = async (commentId) => {
     if (!replyContent.trim()) return;
 
-    const replyCheck = await checkTextToxicity(replyContent);
+    const replyCheck = await checkTextToxicity(replyContent, { threshold: COMMENT_TOXICITY_THRESHOLD });
     if (replyCheck.isToxic) {
       setToxicityAlert(replyCheck.message);
       return;

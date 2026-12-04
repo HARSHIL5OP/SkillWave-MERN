@@ -4,7 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { format } from 'date-fns';
 import { FileText, Edit3, Trash2, MoreVertical, Code, Plus, Download, ChevronDown } from 'lucide-react';
 import { challengesAPI } from '../../api/challengesAPI';
-import { resolveBackendAssetUrl } from '../../api/axiosInstance';
+import { openPdfInNewTab } from '../../utils/pdfViewer';
 
 const ChallengeCard = ({ challenge }) => {
   const navigate = useNavigate();
@@ -90,7 +90,7 @@ const toggleReadMore = () => setIsExpanded(!isExpanded);
                 alert("Problem Statement PDF is not available.");
                 return;
               }
-              window.open(resolveBackendAssetUrl(challenge.problemStatementUrl), '_blank', 'noopener,noreferrer');
+              openPdfInNewTab(challenge.problemStatementUrl);
             }}
             className="w-1/2 flex items-center justify-center gap-2 px-4 py-3 bg-white dark:bg-slate-700 border border-gray-200 dark:border-slate-600 text-gray-700 dark:text-slate-200 rounded-lg hover:bg-gray-50 dark:hover:bg-slate-600 hover:border-gray-300 transition-colors"
           >
@@ -105,7 +105,7 @@ const toggleReadMore = () => setIsExpanded(!isExpanded);
                 alert("Solution PDF is not available.");
                 return;
               }
-              window.open(resolveBackendAssetUrl(challenge.solutionUrl), '_blank', 'noopener,noreferrer');
+              openPdfInNewTab(challenge.solutionUrl);
             }}
             className="w-1/2 flex items-center justify-center gap-2 px-4 py-3 bg-white dark:bg-slate-700 border border-gray-200 dark:border-slate-600 text-gray-700 dark:text-slate-200 rounded-lg hover:bg-gray-50 dark:hover:bg-slate-600 hover:border-gray-300 transition-colors"
           >

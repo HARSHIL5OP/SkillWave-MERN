@@ -24,7 +24,7 @@ export const createCategory = async (req, res, next) => {
       return sendError(res, 400, 'Category name is required');
     }
 
-    const moderation = checkContentModeration(name);
+    const moderation = await checkContentModeration(name);
     if (moderation.isInappropriate) {
       return sendError(res, 400, moderation.message);
     }
@@ -55,7 +55,7 @@ export const addSubcategory = async (req, res, next) => {
       return sendError(res, 400, 'Subcategory name is required');
     }
 
-    const moderation = checkContentModeration([name, ...topics]);
+    const moderation = await checkContentModeration([name, ...topics]);
     if (moderation.isInappropriate) {
       return sendError(res, 400, moderation.message);
     }
@@ -91,7 +91,7 @@ export const addTopic = async (req, res, next) => {
       return sendError(res, 400, 'Topic is required');
     }
 
-    const moderation = checkContentModeration(topic);
+    const moderation = await checkContentModeration(topic);
     if (moderation.isInappropriate) {
       return sendError(res, 400, moderation.message);
     }

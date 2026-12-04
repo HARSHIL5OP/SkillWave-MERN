@@ -91,7 +91,7 @@ export const createChallenge = async (req, res, next) => {
     const solutionUrl = req.body.solutionUrl || req.body.solutionURL || '';
     const category = req.body.category || 'General';
 
-    const moderation = checkContentModeration([title, description, category]);
+    const moderation = await checkContentModeration([title, description, category]);
     if (moderation.isInappropriate) {
       return sendError(res, 400, moderation.message);
     }
@@ -160,7 +160,7 @@ export const updateChallenge = async (req, res, next) => {
     if (category) challenge.category = category;
     if (status !== undefined) challenge.status = status;
 
-    const moderation = checkContentModeration([challenge.title, challenge.description, challenge.category]);
+    const moderation = await checkContentModeration([challenge.title, challenge.description, challenge.category]);
     if (moderation.isInappropriate) {
       return sendError(res, 400, moderation.message);
     }

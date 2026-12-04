@@ -114,7 +114,7 @@ export const createVideo = async (req, res, next) => {
     const topic = req.body.topic || '';
     const duration = req.body.duration || '0:00';
 
-    const moderation = checkContentModeration([title, description, topic]);
+    const moderation = await checkContentModeration([title, description, topic]);
     if (moderation.isInappropriate) {
       return sendError(res, 400, moderation.message);
     }
@@ -192,7 +192,7 @@ export const updateVideo = async (req, res, next) => {
     if (duration !== undefined) video.duration = duration;
     if (status !== undefined) video.status = status;
 
-    const moderation = checkContentModeration([video.title, video.description, video.topic]);
+    const moderation = await checkContentModeration([video.title, video.description, video.topic]);
     if (moderation.isInappropriate) {
       return sendError(res, 400, moderation.message);
     }

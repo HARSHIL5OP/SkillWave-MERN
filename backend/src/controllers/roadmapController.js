@@ -63,7 +63,7 @@ export const saveRoadmap = async (req, res, next) => {
       return sendError(res, 400, 'Roadmap content is required');
     }
 
-    const moderation = checkContentModeration([finalTitle, finalTopic]);
+    const moderation = await checkContentModeration([finalTitle, finalTopic]);
     if (moderation.isInappropriate) {
       return sendError(res, 400, moderation.message);
     }
@@ -110,7 +110,7 @@ export const updateRoadmap = async (req, res, next) => {
     if (title) roadmap.title = title;
     if (updatedRoadmapContent) roadmap.roadmap = updatedRoadmapContent;
 
-    const moderation = checkContentModeration([roadmap.title, roadmap.topic]);
+    const moderation = await checkContentModeration([roadmap.title, roadmap.topic]);
     if (moderation.isInappropriate) {
       return sendError(res, 400, moderation.message);
     }

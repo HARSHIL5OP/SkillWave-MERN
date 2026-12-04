@@ -3,6 +3,7 @@ import { Editor } from "@monaco-editor/react";
 import { useLocation } from "react-router-dom";
 import { executeCode } from "../api";
 import { resolveBackendAssetUrl } from "../api/axiosInstance";
+import { openPdfInNewTab, resolveInlinePdfPreviewUrl } from "../utils/pdfViewer";
 import { useTheme } from "../context/ThemeContext";
 import { LANGUAGE_VERSIONS, CODE_SNIPPETS } from "../constants";
 
@@ -34,48 +35,51 @@ export default function MainCodeEditor() {
   const [pdfWidth, setPdfWidth] = useState(50); // Percentage width for PDF viewer
   const [pdfStatus, setPdfStatus] = useState(pdfURL ? "loading" : "idle");
   const [pdfErrorMsg, setPdfErrorMsg] = useState("");
+  const [inlinePdfUrl, setInlinePdfUrl] = useState(pdfURL);
   const [showMobilePdf, setShowMobilePdf] = useState(false);
 
-  // Verify PDF availability and content-type when URL changes
+  // Verify PDF availability and resolve inline blob URL for extensionless raw PDFs
   useEffect(() => {
     if (!pdfURL) {
       setPdfStatus("idle");
       setPdfErrorMsg("");
+      setInlinePdfUrl("");
       return;
     }
 
     let cancelled = false;
+    let createdBlobUrl = null;
     const controller = new AbortController();
     setPdfStatus("loading");
     setPdfErrorMsg("");
+    setInlinePdfUrl(pdfURL);
 
-    fetch(pdfURL, { method: "HEAD", signal: controller.signal })
-      .then((res) => {
-        if (cancelled) return;
-        if (!res.ok) {
-          setPdfStatus("error");
-          setPdfErrorMsg(`PDF unavailable (HTTP ${res.status}).`);
+    resolveInlinePdfPreviewUrl(rawPdfUrl, controller.signal)
+      .then((resolved) => {
+        if (cancelled) {
+          if (resolved.isBlob && resolved.url) URL.revokeObjectURL(resolved.url);
           return;
         }
-        const contentType = res.headers.get("content-type") || "";
-        if (contentType && !contentType.includes("pdf") && !contentType.includes("octet-stream")) {
-          setPdfStatus("error");
-          setPdfErrorMsg("The linked resource is not a valid PDF document.");
-          return;
+        if (resolved.isBlob) {
+          createdBlobUrl = resolved.url;
         }
+        setInlinePdfUrl(resolved.url);
         setPdfStatus("ready");
       })
       .catch((err) => {
         if (cancelled || err.name === "AbortError") return;
-        // CORS on third-party URLs may block HEAD; let iframe attempt render
+        setInlinePdfUrl(pdfURL);
         setPdfStatus("ready");
       });
 
     return () => {
       cancelled = true;
       controller.abort();
+      if (createdBlobUrl) {
+        URL.revokeObjectURL(createdBlobUrl);
+      }
     };
-  }, [pdfURL]);
+  }, [pdfURL, rawPdfUrl]);
 
   // Available languages
   const languages = Object.entries(LANGUAGE_VERSIONS);
@@ -253,14 +257,13 @@ export default function MainCodeEditor() {
               {showMobilePdf ? "Hide PDF Reference" : "View PDF Reference"}
             </button>
             <div className="flex items-center gap-2">
-              <a
-                href={pdfURL}
-                target="_blank"
-                rel="noopener noreferrer"
+              <button
+                type="button"
+                onClick={() => openPdfInNewTab(rawPdfUrl)}
                 className="px-2.5 py-1 text-xs rounded bg-gray-800 hover:bg-gray-700 text-gray-200 border border-gray-700/60"
               >
                 Open
-              </a>
+              </button>
               <a
                 href={pdfURL}
                 download
@@ -277,18 +280,17 @@ export default function MainCodeEditor() {
             {pdfStatus === "error" ? (
               <div className="flex-1 flex flex-col items-center justify-center p-4 text-center gap-3">
                 <p className="text-sm text-red-400">{pdfErrorMsg || "Unable to preview PDF inline."}</p>
-                <a
-                  href={pdfURL}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                <button
+                  type="button"
+                  onClick={() => openPdfInNewTab(rawPdfUrl)}
                   className="px-3 py-1.5 text-xs font-medium rounded-lg bg-blue-600 text-white hover:bg-blue-500"
                 >
                   Open PDF in New Tab
-                </a>
+                </button>
               </div>
             ) : (
               <iframe
-                src={pdfURL}
+                src={inlinePdfUrl}
                 className="w-full h-full border-0"
                 title="PDF Viewer Mobile"
                 onLoad={() => setPdfStatus("ready")}
@@ -313,14 +315,13 @@ export default function MainCodeEditor() {
                 <div className="p-2 bg-gray-100 dark:bg-gray-800/80 border-b border-gray-200 dark:border-gray-700/50 flex items-center justify-between gap-2">
                   <span className="text-xs sm:text-sm font-medium text-gray-800 dark:text-gray-200">PDF Reference</span>
                   <div className="flex items-center gap-2">
-                    <a
-                      href={pdfURL}
-                      target="_blank"
-                      rel="noopener noreferrer"
+                    <button
+                      type="button"
+                      onClick={() => openPdfInNewTab(rawPdfUrl)}
                       className="px-2 py-1 text-xs rounded bg-gray-700/80 hover:bg-gray-600 text-gray-200 transition-colors"
                     >
                       Open in New Tab
-                    </a>
+                    </button>
                     <a
                       href={pdfURL}
                       download
@@ -342,14 +343,13 @@ export default function MainCodeEditor() {
                         {pdfErrorMsg || "Unable to embed this PDF document inline."}
                       </p>
                       <div className="flex items-center gap-3">
-                        <a
-                          href={pdfURL}
-                          target="_blank"
-                          rel="noopener noreferrer"
+                        <button
+                          type="button"
+                          onClick={() => openPdfInNewTab(rawPdfUrl)}
                           className="px-3 py-1.5 text-xs font-medium rounded-lg bg-blue-600 hover:bg-blue-500 text-white"
                         >
                           Open in New Tab
-                        </a>
+                        </button>
                         <a
                           href={pdfURL}
                           download
@@ -361,7 +361,7 @@ export default function MainCodeEditor() {
                     </div>
                   ) : (
                     <iframe
-                      src={pdfURL}
+                      src={inlinePdfUrl}
                       className="w-full h-full border-0"
                       title="PDF Viewer"
                       onLoad={() => setPdfStatus("ready")}

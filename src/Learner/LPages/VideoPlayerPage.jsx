@@ -30,7 +30,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { formatDistanceToNow, format } from "date-fns";
 import { useAuth } from "../../context/AuthContext";
 import { videosAPI } from "../../api/videosAPI";
-import { preloadToxicityModel, checkTextToxicity } from "../../utils/toxicityFilter";
+import { preloadToxicityModel, checkTextToxicity, COMMENT_TOXICITY_THRESHOLD } from "../../utils/toxicityFilter";
 
 export default function VideoPlayerPage() {
   const { id } = useParams();
@@ -291,8 +291,8 @@ export default function VideoPlayerPage() {
       return;
     }
   
-    // Toxicity check (ML + explicit filter)
-    const toxicityCheck = await checkTextToxicity(commentText);
+    // Toxicity check (ML model with strict comment threshold)
+    const toxicityCheck = await checkTextToxicity(commentText, { threshold: COMMENT_TOXICITY_THRESHOLD });
     if (toxicityCheck.isToxic) {
       setToxicityResults(toxicityCheck.labels);
       setShowToxicityAlert(true);
@@ -325,7 +325,7 @@ export default function VideoPlayerPage() {
       return;
     }
 
-    const replyCheck = await checkTextToxicity(replyContent);
+    const replyCheck = await checkTextToxicity(replyContent, { threshold: COMMENT_TOXICITY_THRESHOLD });
     if (replyCheck.isToxic) {
       setToxicityResults(replyCheck.labels);
       setShowToxicityAlert(true);
